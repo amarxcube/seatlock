@@ -60,9 +60,9 @@ export function refreshSession(): Promise<boolean> {
 }
 
 /**
- * Tabs share the refresh cookie. If two refreshed at once, the second would send a token that was
- * just used, which the API treats as theft and ends the session. With the lock, the second tab
- * waits and then sends the new cookie.
+ * Tabs share the refresh cookie. If two refreshed at once, both would send the same token and each
+ * would get a different new one, of which the API keeps only one working (ADR-0018). With the lock,
+ * the second tab waits and then sends the new cookie.
  */
 function acrossTabs<T>(work: () => Promise<T>): Promise<T> {
   // Missing only on insecure origins (plain http other than localhost).

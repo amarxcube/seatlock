@@ -9,6 +9,8 @@ import { RefreshTokenRepository } from './refresh-token.repository.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const REFRESH_TOKEN_MS = 7 * DAY_MS;
+/** How long a token still works after it was replaced (ADR-0018). */
+const REUSE_GRACE_MS = 10_000;
 const RETENTION_MS = 30 * DAY_MS;
 
 /** Where a session was started from; stored for support and later for a "your devices" list. */
@@ -52,8 +54,12 @@ export class SessionsService {
   }
 
   /**
-   * Swaps a refresh token for a new one. A token that was already used means it was stolen (or
-   * two requests raced), so the whole family is revoked.
+   * Swaps a refresh token for a new one. A token that was already used means it was stolen, so
+   * the whole family is revoked.
+   *
+   * Except in the first seconds: a page that is reloaded while refreshing loses the response and
+   * sends the old token again. That is accepted, and the successor it never received stops working.
+   * If a thief sent it instead, the real user holds that successor and sets off the alarm next.
    *
    * The transaction returns null instead of throwing, because throwing would roll back the
    * revocation it just made.
@@ -63,15 +69,18 @@ export class SessionsService {
       const current = await this.tokens.findByHash(hashToken(refreshToken), tx);
       if (!current) return null;
 
-      const claimed = !current.revokedAt && (await this.tokens.claim(current.id, tx));
+      const { id, familyId } = current;
+      const claimed =
+        (!current.revokedAt && (await this.tokens.claim(id, tx))) ||
+        (await this.tokens.claimAgain(id, familyId, new Date(Date.now() - REUSE_GRACE_MS), tx));
       if (!claimed) {
         this.logger.warn(
-          { userId: current.userId, familyId: current.familyId },
+          { userId: current.userId, familyId },
           'Refresh token reused; family revoked',
         );
       }
       if (!claimed || current.expiresAt <= new Date() || current.user.status !== 'active') {
-        await this.tokens.revokeFamily(current.familyId, tx);
+        await this.tokens.revokeFamily(familyId, tx);
         return null;
       }
 
@@ -80,12 +89,12 @@ export class SessionsService {
         {
           ...this.lifetime(client),
           userId: current.userId,
-          familyId: current.familyId,
+          familyId,
           tokenHash: next.tokenHash,
         },
         tx,
       );
-      await this.tokens.setReplacedBy(current.id, created.id, tx);
+      await this.tokens.setSuccessor(familyId, created.id, tx);
       return { user: current.user, refreshToken: next.token };
     });
     if (!session) throw new AppError('REFRESH_INVALID');

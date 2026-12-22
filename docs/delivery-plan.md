@@ -300,6 +300,7 @@ Record changes to scope, order or acceptance criteria made after this plan was a
 | 2026-12-22 | 0 | Staging moves to Render's free plan: API and worker share one service, and migrations run at startup. Revisit before Phase 4 | No payment method available for now; ADR-0015 | Amarnath Vadla |
 | 2026-12-22 | 1 | Added to scope: `GET`/`PATCH /me`, rate limits on login, register and forgot-password (from Phase 7), and daily cleanup of tokens and outbox rows | Phase 1 plan, D2 | Amarnath Vadla |
 | 2026-12-22 | 1 | On staging, the web app reaches the API through its own address, email goes to a test inbox, and test users are seeded at startup | Phase 1 plan, D1, D3 and D5 | Amarnath Vadla |
+| 2026-12-22 | 1 | A just-replaced refresh token is accepted for 10 more seconds. Criterion 2 of the Phase 1 plan becomes: simultaneous refreshes with one token leave only one working token | Quick reloads logged users out; ADR-0018 | Amarnath Vadla |
 
 ---
 

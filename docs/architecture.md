@@ -330,7 +330,7 @@ service commits change ──▶ RealtimeService.broadcast(eventId, changes)
 ## 9. Security
 
 - Passwords hashed with argon2id; login and reset endpoints rate-limited; generic error messages (no user enumeration).
-- Access tokens last 15 min. Refresh tokens are rotated on every use and stored hashed; reusing an old one revokes the whole token family.
+- Access tokens last 15 min. Refresh tokens are rotated on every use and stored hashed; reusing an old one more than 10 seconds later revokes the whole token family ([ADR-0018](adr/0018-refresh-token-reuse-grace-period.md)).
 - Refresh cookie: `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`.
 - Authorization is checked in services, not only in guards: an organizer may only touch resources where `organizer_id = currentUser.id`.
 - The Stripe webhook verifies the signature against the raw body; the endpoint is excluded from JWT auth and from the JSON body parser.

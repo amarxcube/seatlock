@@ -17,19 +17,19 @@
 
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
-| 1 | Reusing a rotated token revokes the family | Pass | `auth.int.test.ts` |
-| 2 | Two simultaneous refreshes never both succeed | Pass | `auth.int.test.ts`, 10 parallel requests |
+| 1 | Reusing a rotated token revokes the family | Pass, changed | Applies 10 seconds after it was replaced (ADR-0018). `auth.int.test.ts` |
+| 2 | Two simultaneous refreshes never both succeed | Pass, changed | With ADR-0018 they may all succeed, but only one of the new tokens keeps working. `auth.int.test.ts`, 10 parallel requests |
 | 3 | Same answer for known and unknown emails | Pass | `auth.int.test.ts`, `password-reset.int.test.ts`. Median login time locally: 17 ms known, 18 ms unknown |
 | 4 | A disabled user can't log in or refresh | Pass | `auth.int.test.ts` |
 | 5 | Each role reaches only its own endpoints | Pass | Role matrix in `auth.int.test.ts` |
-| 6 | Parallel requests trigger one refresh | Pass | `session.test.ts`. In Chrome, 5 tabs reloaded together stayed logged in; without the cross-tab lock they were logged out |
+| 6 | Parallel requests trigger one refresh | Pass | `session.test.ts`. In Chrome, 5 tabs reloaded together stayed logged in |
 | 7 | Reset email arrives, sent by the worker | Pass | `password-reset.int.test.ts` |
 | 8 | Reset email survives a Redis outage | Pass | `password-reset.int.test.ts` |
 | 9 | Reset link works once, expires, ends all sessions | Pass | `password-reset.int.test.ts` |
 | 10 | Sixth login in a minute gets `429` | Pass | `auth.int.test.ts` |
 | 11 | No secrets in logs, outbox or jobs | Pass | `password-reset.int.test.ts` |
 | 12 | The flow works on staging | **Open** | Passed in Chrome against the production image on a local machine; staging still to do |
-| 13 | Review findings resolved or accepted | **Open** | Security review: done. Code review: two points open, below |
+| 13 | Review findings resolved or accepted | **Open** | Security review: done. Code review: one point open, below |
 
 ## Test summary
 
@@ -38,13 +38,13 @@
 | Unit: API | 29 |
 | Unit and component: web | 40 |
 | Unit: shared | 9 |
-| Integration and contract (real Postgres, Redis and Mailpit) | 62 |
+| Integration and contract (real Postgres, Redis and Mailpit) | 66 |
 
 All pass locally. CI hasn't run on this branch yet.
 
 ## Code review
 
-`/code-review` found ten issues. Eight are fixed:
+`/code-review` found ten issues. Nine are fixed:
 
 | Issue | Fix |
 |---|---|
@@ -55,34 +55,21 @@ All pass locally. CI hasn't run on this branch yet.
 | Daily token clean-up would slow down badly as the table grows | Index on `refresh_tokens.replaced_by` |
 | A malformed `returnTo` broke the page after logging in | Goes to the home page |
 | A new reset link was refused in a tab that had rejected an older one | The page checks the current link |
+| Reloading twice quickly logged the user out | A just-replaced token is accepted for 10 more seconds (ADR-0018, owner's decision) |
 | A user-chosen name could put an attacker's text in a genuine email | The email no longer includes the name |
 
-The login, log out, `returnTo` and reset-link fixes have tests that fail on the old code. The seed takeover is tested, but not its race; the index and the email change have no such test.
+The login, reload, log out, `returnTo` and reset-link fixes have tests that fail on the old code. The seed takeover is tested, but not its race; the index and the email change have no such test.
 
-Two are open:
+One is open:
 
-1. **Reloading twice quickly logs the user out.** See [Decision for the owner](#decision-for-the-owner).
-2. **Rate limits on staging may treat all visitors as one.** The right `TRUST_PROXY_HOPS` can only be measured on staging. It starts at 1, the safe side: limits may be too strict, but nobody can fake an address.
+- **Rate limits on staging may treat all visitors as one.** The right `TRUST_PROXY_HOPS` can only be measured on staging. It starts at 1, the safe side: limits may be too strict, but nobody can fake an address.
 
 ## Security review
 
-`/security-review` found no high or medium vulnerabilities. It read the code but didn't run it. It also noted two smaller points:
+`/security-review` found no high or medium vulnerabilities. It read the code but didn't run it. It ran before the 10-second grace period was added, so it didn't cover that change. It also noted two smaller points:
 
 - **Fixed:** the `returnTo` check let `/.//evil.example` through as `//evil.example`. The router already blocked it, so it couldn't be used. The check now refuses it, with a test.
 - **For Phase 5:** another website could submit our login form and log a visitor in to the attacker's account. An account holds only a name today, but this should be closed before checkout, for example by accepting only JSON on `/auth`.
-
-## Decision for the owner
-
-**Reloading a page twice quickly can log the user out.** The first reload swaps the login token, but the browser drops the reply when the second reload starts. The second reload then sends the old token, which looks like theft.
-
-Measured in Chrome with two reloads 100 ms apart, 6 tries each: never when the server answered at once, and every time when the answer was delayed by 200 or 600 ms. Real networks are often that slow.
-
-The plan accepted this for bad connections (risk 3). It is more common than that.
-
-| Option | Effect |
-|---|---|
-| **Accept a just-replaced token for 10 seconds (recommended)** | Fixes it. A thief using a stolen token within those 10 seconds wouldn't be noticed at that moment. Needs an ADR, because it changes ADR-0008 |
-| Keep it as it is | Strictest theft detection; users are sometimes logged out by a reload |
 
 ## Deviations from the docs
 
@@ -90,6 +77,7 @@ The plan accepted this for bad connections (risk 3). It is more common than that
 |---|---|---|
 | Staging web app reaches the API through its own address | The login cookie isn't sent between two `onrender.com` addresses | ADR-0016 |
 | Raw SQL in the outbox repository | The relay needs `FOR UPDATE SKIP LOCKED` | ADR-0017 |
+| A just-replaced refresh token works for 10 more seconds | Quick reloads logged users out | ADR-0018 |
 | Rate limits in memory, with our own small limiter instead of `@nestjs/throttler` | One instance on staging; Redis storage comes in Phase 7 | Architecture §5 |
 
 ## Before staging

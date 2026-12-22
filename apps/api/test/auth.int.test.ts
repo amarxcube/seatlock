@@ -51,6 +51,14 @@ describe('auth', () => {
   const activeTokens = (userId: string) =>
     prisma.refreshToken.count({ where: { userId, revokedAt: null } });
 
+  const refresh = (cookie: string) => postAuth(app, 'refresh', undefined, { cookie });
+  /** Moves the user's replaced tokens past the 10 seconds in which they are accepted again. */
+  const passGracePeriod = (userId: string) =>
+    prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 10_001) },
+    });
+
   describe('register', () => {
     it('creates a customer and signs them in with a strict cookie', async () => {
       const email = newEmail();
@@ -156,35 +164,74 @@ describe('auth', () => {
 
     it('revokes the whole family when a used token comes back (criterion 1)', async () => {
       const user = await register(app);
-      const rotated = await postAuth(app, 'refresh', undefined, { cookie: user.refreshToken });
-      const reused = await postAuth(app, 'refresh', undefined, { cookie: user.refreshToken });
+      const rotated = await refresh(user.refreshToken);
+      await passGracePeriod(user.id);
+      const reused = await refresh(user.refreshToken);
       expect([reused.status, reused.body.code]).toEqual([401, 'REFRESH_INVALID']);
       expectContract(reused, 'refresh');
       expect(refreshCookie(reused)).toBe('');
       expect(await activeTokens(user.id)).toBe(0);
-      const newest = await postAuth(app, 'refresh', undefined, { cookie: refreshCookie(rotated) });
-      expect(newest.status).toBe(401);
+      expect((await refresh(refreshCookie(rotated))).status).toBe(401);
     });
 
     it("leaves the user's other logins alone when one family is revoked", async () => {
       const user = await register(app);
       const other = await postAuth(app, 'login', { email: user.email, password: PASSWORD });
-      await postAuth(app, 'refresh', undefined, { cookie: user.refreshToken });
-      await postAuth(app, 'refresh', undefined, { cookie: user.refreshToken });
-      const res = await postAuth(app, 'refresh', undefined, { cookie: refreshCookie(other) });
-      expect(res.status).toBe(200);
+      await refresh(user.refreshToken);
+      await passGracePeriod(user.id);
+      expect((await refresh(user.refreshToken)).status).toBe(401);
+      expect((await refresh(refreshCookie(other))).status).toBe(200);
     });
 
-    it('never accepts one token twice, even at the same moment (criterion 2)', async () => {
-      const user = await register(app);
-      const all = await Promise.all(
-        Array.from({ length: 10 }, () =>
-          postAuth(app, 'refresh', undefined, { cookie: user.refreshToken }),
-        ),
-      );
-      expect(all.filter((res) => res.status === 200)).toHaveLength(1);
-      expect(all.filter((res) => res.status === 401)).toHaveLength(9);
-      expect(await activeTokens(user.id)).toBe(0);
+    describe('within 10 seconds of being replaced (ADR-0018)', () => {
+      it('accepts the token again when the response was lost', async () => {
+        const user = await register(app);
+        await refresh(user.refreshToken); // the browser never sees this response
+        await refresh(user.refreshToken); // nor this one
+        const res = await refresh(user.refreshToken);
+        expect(res.status).toBe(200);
+        expect(await activeTokens(user.id)).toBe(1);
+        await passGracePeriod(user.id);
+        expect((await refresh(refreshCookie(res))).status).toBe(200);
+      });
+
+      it('still catches a thief when the real user refreshes next', async () => {
+        const user = await register(app);
+        const real = await refresh(user.refreshToken);
+        const thief = await refresh(user.refreshToken);
+        expect(thief.status).toBe(200);
+        await passGracePeriod(user.id);
+        expect((await refresh(refreshCookie(real))).status).toBe(401);
+        expect((await refresh(refreshCookie(thief))).status).toBe(401);
+        expect(await activeTokens(user.id)).toBe(0);
+      });
+
+      it('refuses the token once the session was logged out', async () => {
+        const user = await register(app);
+        const next = await refresh(user.refreshToken);
+        await postAuth(app, 'logout', undefined, { cookie: refreshCookie(next) });
+        expect((await refresh(user.refreshToken)).status).toBe(401);
+        expect(await activeTokens(user.id)).toBe(0);
+      });
+
+      it('leaves one working token when it is sent many times at once (criterion 2)', async () => {
+        const user = await register(app);
+        const all = await Promise.all(Array.from({ length: 10 }, () => refresh(user.refreshToken)));
+        expect(all.map((res) => res.status)).toEqual(Array(10).fill(200));
+        expect(await activeTokens(user.id)).toBe(1);
+      });
+
+      it('leaves nothing active when a logout races it', async () => {
+        for (let round = 0; round < 10; round += 1) {
+          const user = await register(app);
+          const next = await refresh(user.refreshToken);
+          await Promise.all([
+            refresh(user.refreshToken),
+            postAuth(app, 'logout', undefined, { cookie: refreshCookie(next) }),
+          ]);
+          expect(await activeTokens(user.id)).toBe(0);
+        }
+      });
     });
 
     it('leaves nothing active when a logout races a refresh', async () => {

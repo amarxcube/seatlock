@@ -42,16 +42,35 @@ export class RefreshTokenRepository {
     return count === 1;
   }
 
-  async setReplacedBy(id: string, replacedBy: string, tx: Tx): Promise<void> {
-    await tx.refreshToken.update({ where: { id }, data: { replacedBy } });
+  /**
+   * Accepts a token that was replaced after `since` once more, by revoking whatever replaced it.
+   * False if it was replaced earlier, or if nothing in its family is active: then the session was
+   * ended (logout, password reset, reuse) and must stay that way.
+   */
+  async claimAgain(id: string, familyId: string, since: Date, tx: Tx): Promise<boolean> {
+    // Changes nothing, but locks the row, so simultaneous calls with one token take turns.
+    const { count } = await tx.refreshToken.updateMany({
+      where: { id, replacedBy: { not: null }, revokedAt: { gte: since } },
+      data: { familyId },
+    });
+    return count === 1 && (await this.revokeFamily(familyId, tx)) > 0;
   }
 
-  revokeFamily(familyId: string, tx: Tx = this.prisma): Promise<void> {
+  /** Records the family's new token as the successor of the ones it has just replaced. */
+  async setSuccessor(familyId: string, successorId: string, tx: Tx): Promise<void> {
+    await tx.refreshToken.updateMany({
+      where: { familyId, replacedBy: null, id: { not: successorId } },
+      data: { replacedBy: successorId },
+    });
+  }
+
+  /** Returns how many tokens were still active. */
+  revokeFamily(familyId: string, tx: Tx = this.prisma): Promise<number> {
     return this.revoke({ familyId }, tx);
   }
 
-  revokeAllForUser(userId: string, tx: Tx = this.prisma): Promise<void> {
-    return this.revoke({ userId }, tx);
+  async revokeAllForUser(userId: string, tx: Tx = this.prisma): Promise<void> {
+    await this.revoke({ userId }, tx);
   }
 
   /**
@@ -59,10 +78,11 @@ export class RefreshTokenRepository {
    * see the token it has just created; the second one can (READ COMMITTED takes a new snapshot
    * for each statement).
    */
-  private async revoke(owner: { familyId: string } | { userId: string }, tx: Tx): Promise<void> {
+  private async revoke(owner: { familyId: string } | { userId: string }, tx: Tx): Promise<number> {
     const args = { where: { ...owner, revokedAt: null }, data: { revokedAt: new Date() } };
-    await tx.refreshToken.updateMany(args);
-    await tx.refreshToken.updateMany(args);
+    const first = await tx.refreshToken.updateMany(args);
+    const second = await tx.refreshToken.updateMany(args);
+    return first.count + second.count;
   }
 
   async deleteEndedBefore(cutoff: Date): Promise<number> {
