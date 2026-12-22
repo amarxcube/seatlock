@@ -20,7 +20,7 @@ This plan splits the build into phases. Each phase starts with a plan you approv
 | Phase | Name | PRD | Status | Plan approved | Review signed off | Tag |
 |---|---|---|---|---|---|---|
 | P | Prerequisites | — | Done | — | 2026-10-26 | — |
-| 0 | Foundation and walking skeleton | M0 | In progress | 2026-10-26 | | `phase-0` |
+| 0 | Foundation and walking skeleton | M0 | In review | 2026-10-26 | | `phase-0` |
 | 1 | Auth and users | M1 | Not started | | | `phase-1` |
 | 2 | Venues, events, inventory | M2 (API), M3 | Not started | | | `phase-2` |
 | 3a | Holds: backend and concurrency | M4 | Not started | | | `phase-3a` |
@@ -87,12 +87,12 @@ Every phase follows the same four steps.
 - [x] React + Vite + Tailwind + Router + TanStack Query shell, with design tokens from [wireframes §6](wireframes.md#6-design-tokens)
 - [x] GitHub Actions: lint → type-check → test → build → Docker image (`turbo prune`); required status checks on `main`
 - [x] Decide on branching before development starts: **stay with feature → `main`** until a second contributor joins (owner, PR #3). Phase tags on `main` mark signed-off states.
-- [ ] `render.yaml` Blueprint *(written)* and staging deploy of web, api and worker on Render's free plan, with Render Postgres and Key Value ([ADR-0013](adr/0013-hosting-on-render.md), [ADR-0015](adr/0015-free-tier-staging.md))
+- [x] `render.yaml` Blueprint and staging deploy of web, api and worker on Render's free plan, with Render Postgres and Key Value ([ADR-0013](adr/0013-hosting-on-render.md), [ADR-0015](adr/0015-free-tier-staging.md))
 - [x] Check whether Render offers session affinity: it doesn't, so Socket.IO will use the WebSocket transport only ([ADR-0015](adr/0015-free-tier-staging.md))
 
 **Acceptance criteria**
-- [ ] A fresh clone runs with `pnpm i && docker compose up && pnpm dev` and nothing else
-- [ ] `/health/ready` returns 200 locally and on staging; it returns 503 when Postgres is stopped
+- [x] A fresh clone runs with `pnpm i && docker compose up && pnpm dev` and nothing else
+- [x] `/health/ready` returns 200 locally and on staging; it returns 503 when Postgres is stopped
 - [x] An unknown route returns a problem+json body containing `requestId`
 - [x] The CI pipeline fails on a lint error, a type error or a failing test (demonstrated once: PR #5, run 40331166054)
 - [x] The contract tests run in CI
@@ -275,7 +275,7 @@ Record each phase's approved plan and final report here, or link to them. Use th
 
 | Phase | Plan | Report | Notes |
 |---|---|---|---|
-| 0 | [phase-0-plan.md](phases/phase-0-plan.md) | | |
+| 0 | [phase-0-plan.md](phases/phase-0-plan.md) | [phase-0-report.md](phases/phase-0-report.md) | Awaiting owner sign-off |
 | 1 | | | |
 | 2 | | | |
 | 3a | | | |
