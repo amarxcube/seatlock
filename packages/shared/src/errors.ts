@@ -25,6 +25,8 @@ export const ERROR_CATALOG = {
     status: 409,
     title: 'The idempotency key was used with a different request',
   },
+  PAYLOAD_TOO_LARGE: { status: 413, title: 'The request body is too large' },
+  UNSUPPORTED_MEDIA_TYPE: { status: 415, title: 'The request body format is not supported' },
   UNKNOWN_SEATS: { status: 422, title: 'Some seats do not belong to this event' },
   EVENT_NOT_PUBLISHABLE: { status: 422, title: 'The event cannot be published yet' },
   RATE_LIMITED: { status: 429, title: 'Too many requests' },

@@ -9,7 +9,8 @@ type Status = Health['status'] | 'unreachable';
 async function fetchHealth(client: ApiClient): Promise<Health | null> {
   try {
     const { data, error } = await client.GET('/health/ready');
-    return data ?? error ?? null;
+    const body: unknown = data ?? error;
+    return isHealth(body) ? body : null;
   } catch {
     return null; // network failure or CORS rejection
   }
@@ -21,6 +22,11 @@ const LABELS: Record<Status, { text: string; tone: string }> = {
   down: { text: 'down (database unreachable)', tone: 'text-timer-danger' },
   unreachable: { text: 'unreachable', tone: 'text-timer-danger' },
 };
+
+/** Proxies and wrong URLs answer with other bodies (an HTML 502, a problem+json 404…). */
+function isHealth(body: unknown): body is Health {
+  return typeof body === 'object' && body !== null && 'checks' in body;
+}
 
 /** Shows whether the web app can reach the API through the generated client (Phase 0 check). */
 export function ApiStatus({ client = api }: { client?: ApiClient }) {

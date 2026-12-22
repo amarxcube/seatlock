@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
+import { API_PREFIX } from '@seatlock/shared';
 import { requestIdFor } from '../common/request-id.js';
 import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig } from '../config/env.js';
+
+/** Health probes are too frequent to log. Matches the start of the path, never the query string. */
+export function isHealthCheck(url = ''): boolean {
+  return url.startsWith(`${API_PREFIX}/health/`);
+}
 
 /** JSON logs via pino; every HTTP log line carries the request ID (architecture §5.3). */
 @Module({
@@ -36,7 +42,7 @@ import type { AppConfig } from '../config/env.js';
             censor: '[redacted]',
           },
           autoLogging: {
-            ignore: (req) => req.url?.includes('/health/') ?? false,
+            ignore: (req) => isHealthCheck(req.url),
           },
         },
       }),

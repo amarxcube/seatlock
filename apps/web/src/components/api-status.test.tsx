@@ -42,6 +42,14 @@ describe('ApiStatus', () => {
     expect(await screen.findByText(/database unreachable/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['a proxy error page', 502, '<html>Bad gateway</html>'],
+    ['a problem+json error', 404, { status: 404, code: 'NOT_FOUND', title: 'Not found' }],
+  ])('shows unreachable for %s instead of crashing', async (_name, status, body) => {
+    renderWith(clientReturning(status, body));
+    expect(await screen.findByText('unreachable')).toBeInTheDocument();
+  });
+
   it('shows unreachable when the request fails', async () => {
     const client = createApiClient('http://api.test/api/v1', {
       fetch: async () => {

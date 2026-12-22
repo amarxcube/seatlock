@@ -21,6 +21,13 @@ describe('parseConfig (criterion 5)', () => {
     expect(parseConfig({ ...valid, PORT: '8080' }).PORT).toBe(8080);
   });
 
+  it('reduces WEB_ORIGIN to the bare origin that browsers send', () => {
+    const origin = (WEB_ORIGIN: string) => parseConfig({ ...valid, WEB_ORIGIN }).WEB_ORIGIN;
+    expect(origin('https://web.example.com/')).toBe('https://web.example.com');
+    expect(origin('https://web.example.com/home')).toBe('https://web.example.com');
+    expect(origin('http://localhost:5173')).toBe('http://localhost:5173');
+  });
+
   it('lists every missing or invalid variable in one readable error', () => {
     const attempt = () => parseConfig({ REDIS_URL: 'http://not-redis', PORT: 'abc' });
     expect(attempt).toThrow(ConfigError);

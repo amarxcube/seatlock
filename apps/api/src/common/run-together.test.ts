@@ -18,6 +18,14 @@ describe('runTogether', () => {
     expect(code).toBe(7);
   });
 
+  // On Windows SIGTERM always kills, so this only proves something on Linux (CI).
+  it('kills a process that ignores SIGTERM once the grace period is over', async () => {
+    const stubborn = ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"];
+    const crashSoon = ['-e', 'setTimeout(() => process.exit(7), 1000)'];
+    const code = await runTogether([stubborn, crashSoon], new AbortController().signal, 200);
+    expect(code).toBe(7);
+  });
+
   it('stops every process and reports success when asked to stop', async () => {
     const stop = new AbortController();
     const running = runTogether([FOREVER, FOREVER], stop.signal);

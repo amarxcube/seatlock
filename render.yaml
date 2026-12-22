@@ -68,3 +68,4 @@ databases:
     postgresMajorVersion: '16'
     databaseName: seatlock
     user: seatlock
+    ipAllowList: [] # reachable only from services in this Render account

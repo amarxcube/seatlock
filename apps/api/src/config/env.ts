@@ -8,7 +8,10 @@ export const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'must be a postgres:// URL' }),
   REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }),
-  WEB_ORIGIN: z.url({ error: 'must be the web app origin, e.g. http://localhost:5173' }),
+  // Reduced to the bare origin: browsers send no trailing slash or path, and CORS compares exactly.
+  WEB_ORIGIN: z
+    .url({ protocol: /^https?$/, error: 'must be the web app origin, e.g. http://localhost:5173' })
+    .transform((url) => new URL(url).origin),
   WORKER_HEARTBEAT_MS: z.coerce.number().int().min(100).default(60_000),
 });
 

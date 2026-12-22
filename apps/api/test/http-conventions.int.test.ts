@@ -43,6 +43,18 @@ describe('HTTP conventions', () => {
     });
   });
 
+  describe('oversized bodies', () => {
+    it('are a 413 PAYLOAD_TOO_LARGE problem', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/health/live')
+        .send({ padding: 'x'.repeat(200_000) });
+
+      expect(res.status).toBe(413);
+      expect(res.body.code).toBe('PAYLOAD_TOO_LARGE');
+      expectSchema(res.body, 'Problem');
+    });
+  });
+
   describe('request IDs', () => {
     it('generates one when the client sends none', async () => {
       const res = await request(app.getHttpServer()).get('/api/v1/health/live');

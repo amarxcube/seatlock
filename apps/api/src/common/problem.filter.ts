@@ -15,6 +15,8 @@ const CODE_BY_STATUS: Record<number, ErrorCode> = {
   401: 'UNAUTHENTICATED',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED_MEDIA_TYPE',
   429: 'RATE_LIMITED',
   503: 'SERVICE_UNAVAILABLE',
 };
@@ -43,8 +45,10 @@ export function toProblem(exception: unknown, requestId: string, instance: strin
     return build(exception.code, exception.status, requestId, instance, exception.options);
   }
   if (exception instanceof HttpException) {
-    const status = exception.getStatus();
-    const code = CODE_BY_STATUS[status] ?? (status < 500 ? 'VALIDATION_FAILED' : 'INTERNAL');
+    // A status with no code here means our code threw a bare HttpException instead of an AppError.
+    // That's a bug, so it's reported (and logged) as one rather than under a misleading code.
+    const code = CODE_BY_STATUS[exception.getStatus()] ?? 'INTERNAL';
+    const { status } = ERROR_CATALOG[code];
     // Framework errors (malformed JSON, unknown route…) carry a message that is safe to show.
     const options: AppErrorOptions =
       code === 'VALIDATION_FAILED'
