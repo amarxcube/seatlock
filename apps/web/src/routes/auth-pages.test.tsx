@@ -224,6 +224,7 @@ describe('route guards', () => {
     ['https://evil.example/x', '/'],
     ['//evil.example', '/'],
     ['//', '/'],
+    ['/.//evil.example', '/'],
     ['/\\evil.example', '/'],
     ['/\t/evil.example', '/'],
     ['javascript:alert(1)', '/'],

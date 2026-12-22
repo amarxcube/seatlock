@@ -29,14 +29,14 @@
 | 10 | Sixth login in a minute gets `429` | Pass | `auth.int.test.ts` |
 | 11 | No secrets in logs, outbox or jobs | Pass | `password-reset.int.test.ts` |
 | 12 | The flow works on staging | **Open** | Passed in Chrome against the production image on a local machine; staging still to do |
-| 13 | Review findings resolved or accepted | **Open** | See the two reviews below |
+| 13 | Review findings resolved or accepted | **Open** | Security review: done. Code review: two points open, below |
 
 ## Test summary
 
 | Suite | Tests |
 |---|---|
 | Unit: API | 29 |
-| Unit and component: web | 39 |
+| Unit and component: web | 40 |
 | Unit: shared | 9 |
 | Integration and contract (real Postgres, Redis and Mailpit) | 62 |
 
@@ -66,7 +66,10 @@ Two are open:
 
 ## Security review
 
-Pending.
+`/security-review` found no high or medium vulnerabilities. It read the code but didn't run it. It also noted two smaller points:
+
+- **Fixed:** the `returnTo` check let `/.//evil.example` through as `//evil.example`. The router already blocked it, so it couldn't be used. The check now refuses it, with a test.
+- **For Phase 5:** another website could submit our login form and log a visitor in to the attacker's account. An account holds only a name today, but this should be closed before checkout, for example by accepting only JSON on `/auth`.
 
 ## Decision for the owner
 
@@ -104,6 +107,7 @@ After the deploy: measure the proxy count and login time, then run the demo.
 
 - **Staging database expires around 2027-01-21.**
 - **The API's address is written into `render.yaml`.** Update it if the service is recreated.
+- **Login from another website** should be blocked before Phase 5 (see the security review).
 - **Other open tabs** keep working for up to 15 minutes after logging out in one tab (accepted in ADR-0008).
 
 ## Demo script (≈5 minutes)
