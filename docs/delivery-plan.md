@@ -20,7 +20,7 @@ This plan splits the build into phases. Each phase starts with a plan you approv
 | Phase | Name | PRD | Status | Plan approved | Review signed off | Tag |
 |---|---|---|---|---|---|---|
 | P | Prerequisites | — | Done | — | 2026-10-26 | — |
-| 0 | Foundation and walking skeleton | M0 | In review | 2026-10-26 | | `phase-0` |
+| 0 | Foundation and walking skeleton | M0 | Done | 2026-10-26 | 2026-12-22 | `phase-0` |
 | 1 | Auth and users | M1 | Not started | | | `phase-1` |
 | 2 | Venues, events, inventory | M2 (API), M3 | Not started | | | `phase-2` |
 | 3a | Holds: backend and concurrency | M4 | Not started | | | `phase-3a` |
@@ -275,7 +275,7 @@ Record each phase's approved plan and final report here, or link to them. Use th
 
 | Phase | Plan | Report | Notes |
 |---|---|---|---|
-| 0 | [phase-0-plan.md](phases/phase-0-plan.md) | [phase-0-report.md](phases/phase-0-report.md) | Awaiting owner sign-off |
+| 0 | [phase-0-plan.md](phases/phase-0-plan.md) | [phase-0-report.md](phases/phase-0-report.md) | Signed off 2026-12-22 |
 | 1 | | | |
 | 2 | | | |
 | 3a | | | |
