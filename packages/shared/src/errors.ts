@@ -8,6 +8,7 @@ export const ERROR_CATALOG = {
   TOKEN_EXPIRED: { status: 401, title: 'The access token has expired' },
   INVALID_CREDENTIALS: { status: 401, title: 'The email or password is incorrect' },
   REFRESH_INVALID: { status: 401, title: 'The refresh token is not valid' },
+  RESET_TOKEN_INVALID: { status: 401, title: 'The password reset link is no longer valid' },
   FORBIDDEN: { status: 403, title: 'You are not allowed to do this' },
   ACCOUNT_DISABLED: { status: 403, title: 'This account has been disabled' },
   NOT_FOUND: { status: 404, title: 'The resource was not found' },

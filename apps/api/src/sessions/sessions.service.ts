@@ -1,0 +1,116 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { uuidv7 } from 'uuidv7';
+import { AppError } from '../common/app-error.js';
+import { hashToken, newOpaqueToken } from '../common/opaque-token.js';
+import type { Prisma, User } from '../generated/prisma/client.js';
+import { ACCESS_TOKEN_SECONDS, AccessTokenService } from './access-token.service.js';
+import { RefreshTokenRepository } from './refresh-token.repository.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const REFRESH_TOKEN_MS = 7 * DAY_MS;
+const RETENTION_MS = 30 * DAY_MS;
+
+/** Where a session was started from; stored for support and later for a "your devices" list. */
+export interface ClientInfo {
+  ip: string | undefined;
+  userAgent: string | undefined;
+}
+
+export interface Session {
+  user: User;
+  accessToken: string;
+  expiresIn: number;
+  refreshToken: string;
+}
+
+/** Login sessions: rotating refresh tokens with reuse detection (ADR-0008). */
+@Injectable()
+export class SessionsService {
+  private readonly logger = new Logger('Sessions');
+
+  constructor(
+    private readonly tokens: RefreshTokenRepository,
+    private readonly accessTokens: AccessTokenService,
+  ) {}
+
+  /** Starts a new token family. */
+  async start(user: User, client: ClientInfo): Promise<Session> {
+    const { token, tokenHash } = newOpaqueToken();
+    await this.tokens.create({
+      ...this.lifetime(client),
+      userId: user.id,
+      familyId: uuidv7(),
+      tokenHash,
+    });
+    return this.toSession(user, token);
+  }
+
+  /**
+   * Swaps a refresh token for a new one. A token that was already used means it was stolen (or
+   * two requests raced), so the whole family is revoked.
+   *
+   * The transaction returns null instead of throwing, because throwing would roll back the
+   * revocation it just made.
+   */
+  async refresh(refreshToken: string, client: ClientInfo): Promise<Session> {
+    const session = await this.tokens.transaction(async (tx) => {
+      const current = await this.tokens.findByHash(hashToken(refreshToken), tx);
+      if (!current) return null;
+
+      const claimed = !current.revokedAt && (await this.tokens.claim(current.id, tx));
+      if (!claimed) {
+        this.logger.warn(
+          { userId: current.userId, familyId: current.familyId },
+          'Refresh token reused; family revoked',
+        );
+      }
+      if (!claimed || current.expiresAt <= new Date() || current.user.status !== 'active') {
+        await this.tokens.revokeFamily(current.familyId, tx);
+        return null;
+      }
+
+      const next = newOpaqueToken();
+      const created = await this.tokens.create(
+        {
+          ...this.lifetime(client),
+          userId: current.userId,
+          familyId: current.familyId,
+          tokenHash: next.tokenHash,
+        },
+        tx,
+      );
+      await this.tokens.setReplacedBy(current.id, created.id, tx);
+      return { user: current.user, refreshToken: next.token };
+    });
+    if (!session) throw new AppError('REFRESH_INVALID');
+    return this.toSession(session.user, session.refreshToken);
+  }
+
+  /** Ends the session the token belongs to. Unknown tokens are ignored: the result is the same. */
+  async end(refreshToken: string): Promise<void> {
+    const current = await this.tokens.findByHash(hashToken(refreshToken));
+    if (current) await this.tokens.revokeFamily(current.familyId);
+  }
+
+  endAllForUser(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
+    return this.tokens.revokeAllForUser(userId, tx);
+  }
+
+  /** Housekeeping: removes tokens 30 days after they ended (docs/database.md §9). */
+  deleteOld(now = Date.now()): Promise<number> {
+    return this.tokens.deleteEndedBefore(new Date(now - RETENTION_MS));
+  }
+
+  private lifetime(client: ClientInfo) {
+    return {
+      expiresAt: new Date(Date.now() + REFRESH_TOKEN_MS),
+      ip: client.ip,
+      userAgent: client.userAgent?.slice(0, 500),
+    };
+  }
+
+  private async toSession(user: User, refreshToken: string): Promise<Session> {
+    const accessToken = await this.accessTokens.sign(user);
+    return { user, accessToken, expiresIn: ACCESS_TOKEN_SECONDS, refreshToken };
+  }
+}

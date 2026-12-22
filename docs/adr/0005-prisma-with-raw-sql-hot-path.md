@@ -1,6 +1,6 @@
 # ADR-0005: Prisma ORM, with raw SQL on the booking hot path
 
-- **Status:** Accepted
+- **Status:** Accepted (raw SQL also allowed in the `outbox` repository, [ADR-0017](0017-raw-sql-in-outbox-repository.md))
 - **Date:** 2026-10-26
 
 ## Context

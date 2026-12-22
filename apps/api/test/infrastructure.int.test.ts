@@ -2,7 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { HeartbeatState } from '../src/worker/heartbeat.js';
+import { HeartbeatState } from '../src/worker/system-queue.js';
 import { WorkerModule } from '../src/worker/worker.module.js';
 import { testConfig } from './helpers/app.js';
 

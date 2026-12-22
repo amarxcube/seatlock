@@ -309,7 +309,7 @@ CREATE TABLE webhook_events (
 
 CREATE TABLE outbox (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  type           text NOT NULL,                            -- 'tickets.deliver', 'payments.refund', 'orders.expire', 'email.send'
+  type           text NOT NULL,                            -- 'email.password_reset', 'tickets.deliver', 'payments.refund', 'orders.expire'
   payload        jsonb NOT NULL,
   created_at     timestamptz NOT NULL DEFAULT now(),
   dispatched_at  timestamptz
