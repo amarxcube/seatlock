@@ -5,7 +5,7 @@
 | **Status** | Active |
 | **Owner** | Amarnath Vadla |
 | **Related** | [PRD milestones](PRD.md#14-milestones) · [Architecture](architecture.md) · [Database](database.md) · [API](api.md) · [Wireframes](wireframes.md) · [ADRs](adr/) |
-| **Last updated** | 2026-10-26 |
+| **Last updated** | 2026-12-22 |
 
 This plan splits the build into phases. Each phase starts with a plan you approve and ends with a review you sign off. This file is where progress is tracked: update the status board and tick the checklists as work lands.
 
@@ -87,7 +87,8 @@ Every phase follows the same four steps.
 - [x] React + Vite + Tailwind + Router + TanStack Query shell, with design tokens from [wireframes §6](wireframes.md#6-design-tokens)
 - [x] GitHub Actions: lint → type-check → test → build → Docker image (`turbo prune`); required status checks on `main`
 - [x] Decide on branching before development starts: **stay with feature → `main`** until a second contributor joins (owner, PR #3). Phase tags on `main` mark signed-off states.
-- [ ] `render.yaml` Blueprint *(written)* and staging deploy of web, api and worker, with Render Postgres and Key Value ([ADR-0013](adr/0013-hosting-on-render.md)); check whether session affinity is available
+- [ ] `render.yaml` Blueprint *(written)* and staging deploy of web, api and worker on Render's free plan, with Render Postgres and Key Value ([ADR-0013](adr/0013-hosting-on-render.md), [ADR-0015](adr/0015-free-tier-staging.md))
+- [x] Check whether Render offers session affinity: it doesn't, so Socket.IO will use the WebSocket transport only ([ADR-0015](adr/0015-free-tier-staging.md))
 
 **Acceptance criteria**
 - [ ] A fresh clone runs with `pnpm i && docker compose up && pnpm dev` and nothing else
@@ -296,6 +297,7 @@ Record changes to scope, order or acceptance criteria made after this plan was a
 | 2026-10-26 | 0 | Contract enforced by validating real responses and route coverage, not a generated spec plus `oasdiff` | `nestjs-zod` doesn't support NestJS 12; ADR-0014 | Amarnath Vadla |
 | 2026-10-26 | 0 | Local object storage is RustFS instead of MinIO | MinIO's image was removed from Docker Hub | — (dev-only; reported in phase report) |
 | 2026-10-26 | 0 | Podman machine switched to rootless; local Postgres published on port 5433 | Rootful Podman ports weren't reachable on Windows `localhost`; 5432 is taken by a host Postgres | Amarnath Vadla |
+| 2026-12-22 | 0 | Staging moves to Render's free plan: API and worker share one service, and migrations run at startup. Revisit before Phase 4 | No payment method available for now; ADR-0015 | Amarnath Vadla |
 
 ---
 

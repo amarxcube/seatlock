@@ -345,10 +345,10 @@ service commits change ──▶ RealtimeService.broadcast(eventId, changes)
 |---|---|---|
 | **Local** | Development | `docker compose up`: Postgres, Redis, Mailpit, RustFS (S3-compatible), Stripe CLI (webhook forwarding) |
 | **CI** | Every PR | GitHub Actions; Testcontainers for Postgres and Redis |
-| **Staging** | Auto-deploy from `main` | Render, defined in `render.yaml` ([ADR-0013](adr/0013-hosting-on-render.md)): static site (web), web service (api), background worker, Render Postgres, Render Key Value; Stripe test mode |
-| **Production** | Manual promotion of a tagged release | Same shape as staging |
+| **Staging** | Auto-deploy from `main` | Render, defined in `render.yaml` ([ADR-0013](adr/0013-hosting-on-render.md)), on free plans ([ADR-0015](adr/0015-free-tier-staging.md)): static site (web), one web service running the API and the worker as two processes, Render Postgres, Render Key Value; Stripe test mode |
+| **Production** | Manual promotion of a tagged release | Render on paid plans: as staging, but with the worker as its own service and migrations in the pre-deploy command ([ADR-0013](adr/0013-hosting-on-render.md)) |
 
-**Pipeline:** lint → type-check → unit tests → integration tests → build Docker image → run migrations (`prisma migrate deploy`) → deploy API and worker → deploy web → smoke test `/health/ready`.
+**Pipeline:** lint → type-check → unit tests → integration tests → build Docker image → run migrations (`prisma migrate deploy`) → deploy API and worker → deploy web → smoke test `/health/ready`. On staging, migrations run when the service starts, not as a separate step ([ADR-0015](adr/0015-free-tier-staging.md)).
 
 Migrations must be backward compatible with the previous release (expand → migrate → contract), so the API can roll forward without downtime.
 

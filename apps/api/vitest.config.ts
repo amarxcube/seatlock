@@ -20,7 +20,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/generated/**', 'src/main.ts', 'src/worker.ts', '**/*.test.ts'],
+      exclude: [
+        'src/generated/**',
+        'src/main.ts',
+        'src/worker.ts',
+        'src/all-in-one.ts',
+        '**/*.test.ts',
+      ],
     },
     projects: [
       {

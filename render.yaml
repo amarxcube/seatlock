@@ -1,18 +1,20 @@
-# Render Blueprint for staging (ADR-0013). Create it in the Render dashboard with
-# New → Blueprint → this repository. Values marked `sync: false` are asked for once, at creation.
-# Plan names and prices: https://render.com/pricing
+# Render Blueprint for staging (ADR-0013), entirely on free plans (ADR-0015). Create it in the
+# Render dashboard with New → Blueprint → this repository. Values marked `sync: false` are asked
+# for once, at creation. Free plan limits: https://render.com/docs/free
 
 services:
-  # HTTP API and WebSocket gateway (apps/api, main.ts)
+  # HTTP API and WebSocket gateway (main.ts) plus the queue worker (worker.ts), as two processes
+  # in one service: the free plan has no background workers or pre-deploy command (ADR-0015).
   - type: web
     name: seatlock-api
     runtime: docker
     dockerfilePath: ./Dockerfile
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
+    # Applies migrations, then starts both processes. The new version only receives traffic once
+    # the health check passes, so a failed migration never goes live (database.md §7).
+    dockerCommand: node dist/all-in-one.js
     healthCheckPath: /api/v1/health/ready
-    # Migrations run from the new image before it receives traffic (database.md §7).
-    preDeployCommand: node_modules/.bin/prisma migrate deploy
     autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
@@ -29,33 +31,6 @@ services:
           name: seatlock-redis
           property: connectionString
       # The static site's URL, e.g. https://seatlock-web.onrender.com (the only origin CORS allows).
-      - key: WEB_ORIGIN
-        sync: false
-
-  # Queue processors, and later the hold sweeper and outbox relay (apps/api, worker.ts)
-  - type: worker
-    name: seatlock-worker
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerCommand: node dist/worker.js
-    region: singapore
-    plan: 0.5c-512mb
-    autoDeployTrigger: commit
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: LOG_LEVEL
-        value: info
-      - key: DATABASE_URL
-        fromDatabase:
-          name: seatlock-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: seatlock-redis
-          property: connectionString
-      # Not used by the worker, but required by the shared config schema.
       - key: WEB_ORIGIN
         sync: false
 
@@ -89,7 +64,7 @@ services:
 databases:
   - name: seatlock-db
     region: singapore
-    plan: 0.1c-256mb
+    plan: free # expires 30 days after creation; recreate it or upgrade
     postgresMajorVersion: '16'
     databaseName: seatlock
     user: seatlock

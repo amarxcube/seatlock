@@ -1,6 +1,6 @@
 # ADR-0013: Host staging and production on Render, defined as a Blueprint
 
-- **Status:** Accepted
+- **Status:** Accepted (staging plans and staging worker setup superseded by [ADR-0015](0015-free-tier-staging.md))
 - **Date:** 2026-10-26
 
 ## Context

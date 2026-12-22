@@ -2,6 +2,7 @@
 # One image for the API and the worker (architecture §3); the worker overrides the command:
 #   API:    node dist/main.js     (default)
 #   Worker: node dist/worker.js
+#   Both, after migrating (free-tier staging, ADR-0015): node dist/all-in-one.js
 ARG NODE_VERSION=24.22.1
 
 FROM node:${NODE_VERSION}-slim AS base

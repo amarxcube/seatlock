@@ -72,4 +72,4 @@ Every change goes through a pull request to `main`. CI must be green (lint, type
 
 ## Deployment
 
-Staging runs on Render, defined in [render.yaml](render.yaml) ([ADR-0013](docs/adr/0013-hosting-on-render.md)). To create it, use Render's **New → Blueprint** with this repository. Every merge to `main` then deploys automatically. Database migrations run before each API deploy.
+Staging runs on Render, defined in [render.yaml](render.yaml) ([ADR-0013](docs/adr/0013-hosting-on-render.md)), on free plans ([ADR-0015](docs/adr/0015-free-tier-staging.md)). To create it, use Render's **New → Blueprint** with this repository. Every merge to `main` then deploys automatically. Database migrations run when the service starts.
