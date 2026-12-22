@@ -21,7 +21,7 @@ This plan splits the build into phases. Each phase starts with a plan you approv
 |---|---|---|---|---|---|---|
 | P | Prerequisites | — | Done | — | 2026-10-26 | — |
 | 0 | Foundation and walking skeleton | M0 | Done | 2026-10-26 | 2026-12-22 | `phase-0` |
-| 1 | Auth and users | M1 | Planning | | | `phase-1` |
+| 1 | Auth and users | M1 | Plan approved | 2026-12-22 | | `phase-1` |
 | 2 | Venues, events, inventory | M2 (API), M3 | Not started | | | `phase-2` |
 | 3a | Holds: backend and concurrency | M4 | Not started | | | `phase-3a` |
 | 3b | Holds: seat selection UI | M4 | Not started | | | `phase-3b` |
@@ -276,7 +276,7 @@ Record each phase's approved plan and final report here, or link to them. Use th
 | Phase | Plan | Report | Notes |
 |---|---|---|---|
 | 0 | [phase-0-plan.md](phases/phase-0-plan.md) | [phase-0-report.md](phases/phase-0-report.md) | Signed off 2026-12-22 |
-| 1 | [phase-1-plan.md](phases/phase-1-plan.md) | | Awaiting owner approval |
+| 1 | [phase-1-plan.md](phases/phase-1-plan.md) | | Plan approved 2026-12-22 |
 | 2 | | | |
 | 3a | | | |
 | 3b | | | |
@@ -298,6 +298,8 @@ Record changes to scope, order or acceptance criteria made after this plan was a
 | 2026-10-26 | 0 | Local object storage is RustFS instead of MinIO | MinIO's image was removed from Docker Hub | — (dev-only; reported in phase report) |
 | 2026-10-26 | 0 | Podman machine switched to rootless; local Postgres published on port 5433 | Rootful Podman ports weren't reachable on Windows `localhost`; 5432 is taken by a host Postgres | Amarnath Vadla |
 | 2026-12-22 | 0 | Staging moves to Render's free plan: API and worker share one service, and migrations run at startup. Revisit before Phase 4 | No payment method available for now; ADR-0015 | Amarnath Vadla |
+| 2026-12-22 | 1 | Added to scope: `GET`/`PATCH /me`, rate limits on login, register and forgot-password (from Phase 7), and daily cleanup of tokens and outbox rows | Phase 1 plan, D2 | Amarnath Vadla |
+| 2026-12-22 | 1 | On staging, the web app reaches the API through its own address, email goes to a test inbox, and test users are seeded at startup | Phase 1 plan, D1, D3 and D5 | Amarnath Vadla |
 
 ---
 

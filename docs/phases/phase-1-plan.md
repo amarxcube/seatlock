@@ -1,6 +1,6 @@
 # Phase 1 plan — Auth and users
 
-- **Status:** Draft, awaiting owner approval
+- **Status:** Approved 2026-12-22, with all five recommendations (D1–D5)
 - **Branch:** `phase/1-auth`
 - **Delivery plan:** [Phase 1](../delivery-plan.md#phase-1--auth-and-users) · PRD §7.1 · [ADR-0008](../adr/0008-auth-jwt-rotating-refresh-tokens.md)
 
@@ -10,7 +10,7 @@ People can register, log in, stay logged in, log out and reset a forgotten passw
 
 ## Decisions for the owner
 
-Approving this plan accepts the recommendations below unless you say otherwise.
+The owner accepted every recommendation below on 2026-12-22.
 
 | # | Decision | Recommendation | Why |
 |---|---|---|---|
