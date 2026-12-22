@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Roles } from '../src/auth/auth.decorators.js';
+import { newOpaqueToken } from '../src/common/opaque-token.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { AccessTokenService } from '../src/sessions/access-token.service.js';
 import { startApp, testConfig } from './helpers/app.js';
@@ -221,17 +222,38 @@ describe('auth', () => {
         expect(await activeTokens(user.id)).toBe(1);
       });
 
-      it('leaves nothing active when a logout races it', async () => {
-        for (let round = 0; round < 10; round += 1) {
-          const user = await register(app);
-          const next = await refresh(user.refreshToken);
-          await Promise.all([
-            refresh(user.refreshToken),
-            postAuth(app, 'logout', undefined, { cookie: refreshCookie(next) }),
-          ]);
-          expect(await activeTokens(user.id)).toBe(0);
-        }
-      });
+      it.each(['logout', 'password reset'])(
+        'leaves nothing active when a %s races many refreshes',
+        async (ending) => {
+          const survivors: number[] = [];
+          for (let round = 0; round < 25; round += 1) {
+            const user = await register(app);
+            const next = await refresh(user.refreshToken);
+            const reset = newOpaqueToken();
+            await prisma.passwordResetToken.create({
+              data: {
+                userId: user.id,
+                tokenHash: reset.tokenHash,
+                expiresAt: new Date(Date.now() + 60_000),
+              },
+            });
+            const end = () =>
+              ending === 'logout'
+                ? postAuth(app, 'logout', undefined, { cookie: refreshCookie(next) })
+                : postAuth(app, 'reset-password', {
+                    token: reset.token,
+                    password: 'another fine passphrase',
+                  });
+            const hammer = async () => {
+              for (let i = 0; i < 4; i += 1) await refresh(user.refreshToken);
+            };
+            const [ended] = await Promise.all([end(), ...Array.from({ length: 8 }, hammer)]);
+            expect(ended.status).toBe(204);
+            survivors.push(await activeTokens(user.id));
+          }
+          expect(survivors).toEqual(Array(25).fill(0));
+        },
+      );
     });
 
     it('leaves nothing active when a logout races a refresh', async () => {

@@ -44,7 +44,10 @@ export class SessionsService {
   async start(user: User, client: ClientInfo): Promise<Session> {
     const { token, tokenHash } = newOpaqueToken();
     await this.tokens.transaction(async (tx) => {
-      if (!(await this.users.lockIfUnchanged(user, tx))) throw new AppError('INVALID_CREDENTIALS');
+      const current = await this.users.lock(user.id, tx);
+      if (current?.passwordHash !== user.passwordHash || current.status !== user.status) {
+        throw new AppError('INVALID_CREDENTIALS');
+      }
       await this.tokens.create(
         { ...this.lifetime(client), userId: user.id, familyId: uuidv7(), tokenHash },
         tx,
@@ -66,36 +69,30 @@ export class SessionsService {
    */
   async refresh(refreshToken: string, client: ClientInfo): Promise<Session> {
     const session = await this.tokens.transaction(async (tx) => {
-      const current = await this.tokens.findByHash(hashToken(refreshToken), tx);
-      if (!current) return null;
+      const locked = await this.lockByToken(refreshToken, tx);
+      if (!locked) return null;
+      const { user, token } = locked;
+      const { userId, familyId } = token;
 
-      const { id, familyId } = current;
-      const claimed =
-        (!current.revokedAt && (await this.tokens.claim(id, tx))) ||
-        (await this.tokens.claimAgain(id, familyId, new Date(Date.now() - REUSE_GRACE_MS), tx));
-      if (!claimed) {
-        this.logger.warn(
-          { userId: current.userId, familyId },
-          'Refresh token reused; family revoked',
-        );
+      const usable =
+        !token.revokedAt ||
+        (token.replacedBy !== null && token.revokedAt.getTime() >= Date.now() - REUSE_GRACE_MS);
+      if (!usable) {
+        this.logger.warn({ userId, familyId }, 'Refresh token reused; family revoked');
       }
-      if (!claimed || current.expiresAt <= new Date() || current.user.status !== 'active') {
-        await this.tokens.revokeFamily(familyId, tx);
+      // If nothing was active, the session had already ended and must stay that way.
+      const wasActive = (await this.tokens.revokeFamily(familyId, tx)) > 0;
+      if (!usable || !wasActive || token.expiresAt <= new Date() || user.status !== 'active') {
         return null;
       }
 
       const next = newOpaqueToken();
       const created = await this.tokens.create(
-        {
-          ...this.lifetime(client),
-          userId: current.userId,
-          familyId,
-          tokenHash: next.tokenHash,
-        },
+        { ...this.lifetime(client), userId, familyId, tokenHash: next.tokenHash },
         tx,
       );
       await this.tokens.setSuccessor(familyId, created.id, tx);
-      return { user: current.user, refreshToken: next.token };
+      return { user, refreshToken: next.token };
     });
     if (!session) throw new AppError('REFRESH_INVALID');
     return this.toSession(session.user, session.refreshToken);
@@ -103,18 +100,29 @@ export class SessionsService {
 
   /** Ends the session the token belongs to. Unknown tokens are ignored: the result is the same. */
   async end(refreshToken: string): Promise<void> {
-    const current = await this.tokens.findByHash(hashToken(refreshToken));
-    if (current) await this.tokens.revokeFamily(current.familyId);
+    await this.tokens.transaction(async (tx) => {
+      const locked = await this.lockByToken(refreshToken, tx);
+      if (locked) await this.tokens.revokeFamily(locked.token.familyId, tx);
+    });
   }
 
   /** When called because the password or status changed, change the user first, in the same transaction. */
-  endAllForUser(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
+  endAllForUser(userId: string, tx: Prisma.TransactionClient): Promise<void> {
     return this.tokens.revokeAllForUser(userId, tx);
   }
 
   /** Housekeeping: removes tokens 30 days after they ended (docs/database.md §9). */
   deleteOld(now = Date.now()): Promise<number> {
     return this.tokens.deleteEndedBefore(new Date(now - RETENTION_MS));
+  }
+
+  /** Locks the token's user, then reads the token again: it may have changed while waiting. */
+  private async lockByToken(refreshToken: string, tx: Prisma.TransactionClient) {
+    const hash = hashToken(refreshToken);
+    const found = await this.tokens.findByHash(hash, tx);
+    const user = found && (await this.users.lock(found.userId, tx));
+    const token = user && (await this.tokens.findByHash(hash, tx));
+    return token ? { user, token } : null;
   }
 
   private lifetime(client: ClientInfo) {

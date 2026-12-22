@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { CleanupService } from '../src/worker/cleanup.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { newOpaqueToken } from '../src/common/opaque-token.js';
 import { PasswordService } from '../src/users/password.service.js';
 import { WorkerModule } from '../src/worker/worker.module.js';
 import { WEB_ORIGIN, startApp, testConfig } from './helpers/app.js';
@@ -121,6 +122,22 @@ describe('password reset', () => {
     const token = await requestToken(user.email);
     const both = await Promise.all([reset(token), reset(token)]);
     expect(both.map((res) => res.status).sort()).toEqual([204, 401]);
+  });
+
+  it('accepts only one of two different links used at the same moment', async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const user = await register(app);
+      const links = [newOpaqueToken(), newOpaqueToken()];
+      await prisma.passwordResetToken.createMany({
+        data: links.map(({ tokenHash }) => ({
+          userId: user.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 60_000),
+        })),
+      });
+      const both = await Promise.all(links.map(({ token }) => reset(token)));
+      expect(both.map((res) => res.status).sort()).toEqual([204, 401]);
+    }
   });
 
   it('leaves no session for a login that checked the old password during the reset', async () => {

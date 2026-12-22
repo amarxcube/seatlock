@@ -59,6 +59,8 @@ export class PasswordResetService {
     const passwordHash = await this.passwords.hash(password);
 
     await this.tokens.transaction(async (tx) => {
+      // First, so two links for one user, used at the same moment, can't block each other.
+      await this.users.lock(userId, tx);
       if (!(await this.tokens.claim(tokenHash, tx))) throw new AppError('RESET_TOKEN_INVALID');
       await this.users.setPasswordHash(userId, passwordHash, tx);
       await this.tokens.invalidateAll(userId, tx);

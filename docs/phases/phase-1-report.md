@@ -38,7 +38,7 @@
 | Unit: API | 29 |
 | Unit and component: web | 40 |
 | Unit: shared | 9 |
-| Integration and contract (real Postgres, Redis and Mailpit) | 66 |
+| Integration and contract (real Postgres, Redis and Mailpit) | 68 |
 
 All pass locally. CI hasn't run on this branch yet.
 
@@ -66,10 +66,16 @@ One is open:
 
 ## Security review
 
-`/security-review` found no high or medium vulnerabilities. It read the code but didn't run it. It ran before the 10-second grace period was added, so it didn't cover that change. It also noted two smaller points:
+`/security-review` found no high or medium vulnerabilities. It read the code but didn't run it. The 10-second grace period came later and was reviewed separately, below. It also noted two smaller points:
 
 - **Fixed:** the `returnTo` check let `/.//evil.example` through as `//evil.example`. The router already blocked it, so it couldn't be used. The check now refuses it, with a test.
 - **For Phase 5:** another website could submit our login form and log a visitor in to the attacker's account. An account holds only a name today, but this should be closed before checkout, for example by accepting only JSON on `/auth`.
+
+The review of the grace period found one medium issue, now fixed:
+
+- **A stolen session could survive a logout or password reset** if the thief sent several refreshes at the same moment. A new test reproduced it in 10 of 25 resets and 1 of 25 logouts. Everything that changes a user's sessions now locks the user's row first, and the same test finds no survivors. The reviewer hasn't looked at the fix itself.
+
+While fixing it, we found that using two different reset links for one user at the same moment could fail with a server error. That is fixed too, with a test.
 
 ## Deviations from the docs
 

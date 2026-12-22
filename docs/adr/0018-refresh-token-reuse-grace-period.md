@@ -14,9 +14,10 @@ If the page is reloaded while the swap is in progress, the browser drops the res
 
 A refresh token that was replaced less than 10 seconds ago is accepted again:
 
-- It gets a new token in the same family, and **whatever replaced it stops working**. A family never has more than one working token.
+- It gets a new token in the same family, and **whatever replaced it is replaced in turn**. A family never has more than one active token. The displaced one gets the same 10 seconds.
 - It is accepted only while the family still has a working token. After a logout, a password reset or detected reuse, old tokens are refused immediately.
 - The 10 seconds count from the first replacement; using the token again doesn't extend them.
+- Refresh, login, logout, password reset and seeding all lock the user's row before they read or change tokens. Without that, several refreshes sent at once could outrun a logout or reset and leave a working token behind.
 
 After 10 seconds, ADR-0008 applies unchanged: the family is revoked.
 
@@ -30,5 +31,5 @@ After 10 seconds, ADR-0008 applies unchanged: the family is revoked.
 
 - **Positive:** reloading or losing a response no longer logs people out.
 - **Negative:**
-  - A stolen token used within the 10 seconds isn't noticed at that moment. It is noticed when the real user next refreshes, normally within 15 minutes of use. If they never come back, the thief's session lasts until it expires or is revoked.
-  - Simultaneous requests with one token now all succeed, although only one of the new tokens keeps working. The web app still sends one refresh at a time.
+  - A stolen token used within the 10 seconds isn't noticed at that moment. It is noticed when the real user next refreshes, normally within 15 minutes of use. If they never come back, the thief can keep the session going until it is revoked, for example by a password reset.
+  - Simultaneous requests with one token now all succeed, although only the last of the new tokens stays active. The web app still sends one refresh at a time.

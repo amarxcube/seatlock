@@ -21,16 +21,16 @@ export class UsersRepository {
   }
 
   /**
-   * Locks the row until the transaction ends, if the password and status are still the ones in
-   * `user`; false if they aren't. The update changes nothing: it is how Prisma takes a row lock.
+   * Locks the row until the transaction ends and returns its current values; null if the user is
+   * gone. The update changes nothing: it is how Prisma takes a row lock.
    */
-  async lockIfUnchanged(user: User, tx: Prisma.TransactionClient): Promise<boolean> {
-    const { id, passwordHash, status } = user;
-    const { count } = await tx.user.updateMany({
-      where: { id, passwordHash, status },
-      data: { status },
-    });
-    return count === 1;
+  async lock(id: string, tx: Prisma.TransactionClient): Promise<User | null> {
+    for (const status of ['active', 'disabled'] as const) {
+      const where = { id, status };
+      const [user] = await tx.user.updateManyAndReturn({ where, data: { status } });
+      if (user) return user;
+    }
+    return null;
   }
 
   update(

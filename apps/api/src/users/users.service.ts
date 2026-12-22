@@ -45,9 +45,13 @@ export class UsersService {
     return this.users.update(id, changes);
   }
 
-  /** See the repository. Holding this lock makes a password change wait, and the other way round. */
-  lockIfUnchanged(user: User, tx: Prisma.TransactionClient): Promise<boolean> {
-    return this.users.lockIfUnchanged(user, tx);
+  /**
+   * Every change to a user's sessions or password takes this lock first and reads tokens only
+   * afterwards. Otherwise a refresh still in progress could leave a working token behind after a
+   * logout or password reset.
+   */
+  lock(id: string, tx: Prisma.TransactionClient): Promise<User | null> {
+    return this.users.lock(id, tx);
   }
 
   async setPasswordHash(
