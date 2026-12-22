@@ -1,5 +1,6 @@
 import { type Schemas, createApiClient } from '@seatlock/api-client';
 import { create } from 'zustand';
+import { API_URL } from '../lib/api-url';
 
 type AuthResponse = Schemas['AuthResponse'];
 export type User = Schemas['User'];
@@ -15,8 +16,6 @@ export const useSession = create<SessionState>()(() => ({ status: 'loading', use
 
 /** In memory only (ADR-0008): a script injection can't read it from storage. */
 let accessToken: string | null = null;
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 
 /**
  * For the /auth endpoints: sends and stores the refresh cookie and never triggers a refresh.

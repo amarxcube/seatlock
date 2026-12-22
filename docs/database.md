@@ -522,7 +522,9 @@ For 2,000 seats this is a single index scan on `UNIQUE (event_id, seat_id)` plus
 | Events | 12 published events over the next 60 days across categories and cities; 1 draft; 1 past (completed) |
 | Inventory | A few seats pre-sold and blocked, so seat maps show every state |
 
-The seed script is idempotent (it upserts by fixed UUIDs) and refuses to run when `NODE_ENV=production`.
+Users arrive in Phase 1; the rest is added with the phases that need it.
+
+The seed script is idempotent. With `NODE_ENV=production`, which includes staging, it runs only when `SEED_ON_START` is on, and uses the password in `SEED_PASSWORD` instead of the public one above. Real production never turns it on.
 
 ## 9. Data retention and housekeeping
 

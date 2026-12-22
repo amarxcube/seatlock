@@ -1,6 +1,6 @@
 # Render Blueprint for staging (ADR-0013), entirely on free plans (ADR-0015). Create it in the
 # Render dashboard with New → Blueprint → this repository. Values marked `sync: false` are asked
-# for once, at creation. Free plan limits: https://render.com/docs/free
+# for once, at creation; ones added later must be entered on the service's Environment page. Free plan limits: https://render.com/docs/free
 
 services:
   # HTTP API and WebSocket gateway (main.ts) plus the queue worker (worker.ts), as two processes
@@ -33,6 +33,19 @@ services:
       # The static site's URL, e.g. https://seatlock-web.onrender.com (the only origin CORS allows).
       - key: WEB_ORIGIN
         sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # Starts low on purpose: too high would let clients fake their address (see env.ts).
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      # The test inbox that catches all staging email. The free plan blocks ports 25, 465 and 587.
+      - key: SMTP_URL
+        sync: false
+      # Test accounts, with a password that isn't the public one in the docs.
+      - key: SEED_ON_START
+        value: 'true'
+      - key: SEED_PASSWORD
+        sync: false
 
   # React SPA (apps/web), served from Render's CDN
   - type: web
@@ -44,13 +57,18 @@ services:
     staticPublishPath: ./apps/web/dist
     autoDeployTrigger: commit
     routes:
+      # The API on this site's own address, so the browser sends it the login cookie (ADR-0016).
+      # Must come before the catch-all. Change it if the API's address changes.
+      - type: rewrite
+        source: /api/*
+        destination: https://seatlock-api-4vrd.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
     envVars:
-      # The API's URL plus /api/v1, e.g. https://seatlock-api.onrender.com/api/v1 (read at build time).
+      # Read at build time.
       - key: VITE_API_URL
-        sync: false
+        value: /api/v1
 
   # Redis-compatible store: Socket.IO fan-out, BullMQ queues, rate limits. Holds nothing that
   # can't be lost in staging; production needs a plan with persistence (ADR-0013).
