@@ -74,6 +74,8 @@ Clients branch on **`code`**, never on `title` or `detail` (those may be reworde
 | 409 | `LAYOUT_LOCKED` | Editing a venue layout after an event there has been published |
 | 409 | `INVALID_STATE_TRANSITION` | For example, publishing a cancelled event or blocking a sold seat |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Same `Idempotency-Key` sent with a different request body |
+| 413 | `PAYLOAD_TOO_LARGE` | The request body is over the size limit |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The request body's encoding or character set isn't supported |
 | 422 | `UNKNOWN_SEATS` | Hold request contains seat IDs that don't belong to the event |
 | 422 | `EVENT_NOT_PUBLISHABLE` | Publish attempted with missing price tiers, no seats, or a start time in the past |
 | 429 | `RATE_LIMITED` | Too many requests. Includes a `Retry-After` header. |

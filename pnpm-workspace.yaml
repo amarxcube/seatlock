@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Packages allowed to run install scripts (pnpm blocks them by default).
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - '@swc/core'
+  - esbuild
+  - prisma
+
+# Optional native add-ons and telemetry we don't need; skipping is intentional.
+ignoredBuiltDependencies:
+  - '@scarf/scarf'
+  - cpu-features
+  - msgpackr-extract
+  - protobufjs
+  - ssh2
+
+# Security fixes for versions Prisma 7.10.1 pins exactly (same major versions).
+# Remove each one once Prisma ships a patched version itself.
+overrides:
+  '@prisma/config>effect': 3.22.6 # GHSA-7589-6fvf-x4pw
+  prisma>mysql2: 3.27.0 # GHSA-f763-mv98-7rv9

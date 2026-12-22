@@ -1,0 +1,71 @@
+# Render Blueprint for staging (ADR-0013), entirely on free plans (ADR-0015). Create it in the
+# Render dashboard with New → Blueprint → this repository. Values marked `sync: false` are asked
+# for once, at creation. Free plan limits: https://render.com/docs/free
+
+services:
+  # HTTP API and WebSocket gateway (main.ts) plus the queue worker (worker.ts), as two processes
+  # in one service: the free plan has no background workers or pre-deploy command (ADR-0015).
+  - type: web
+    name: seatlock-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: free
+    # Applies migrations, then starts both processes. The new version only receives traffic once
+    # the health check passes, so a failed migration never goes live (database.md §7).
+    dockerCommand: node dist/all-in-one.js
+    healthCheckPath: /api/v1/health/ready
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seatlock-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: seatlock-redis
+          property: connectionString
+      # The static site's URL, e.g. https://seatlock-web.onrender.com (the only origin CORS allows).
+      - key: WEB_ORIGIN
+        sync: false
+
+  # React SPA (apps/web), served from Render's CDN
+  - type: web
+    name: seatlock-web
+    runtime: static
+    buildCommand: >-
+      npx --yes pnpm@10.34.9 install --frozen-lockfile --prod=false --filter @seatlock/web... &&
+      npx --yes pnpm@10.34.9 turbo run build --filter=@seatlock/web
+    staticPublishPath: ./apps/web/dist
+    autoDeployTrigger: commit
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # The API's URL plus /api/v1, e.g. https://seatlock-api.onrender.com/api/v1 (read at build time).
+      - key: VITE_API_URL
+        sync: false
+
+  # Redis-compatible store: Socket.IO fan-out, BullMQ queues, rate limits. Holds nothing that
+  # can't be lost in staging; production needs a plan with persistence (ADR-0013).
+  - type: keyvalue
+    name: seatlock-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: noeviction # BullMQ requires keys never to be evicted
+    ipAllowList: [] # reachable only from services in this Render account
+
+databases:
+  - name: seatlock-db
+    region: singapore
+    plan: free # expires 30 days after creation; recreate it or upgrade
+    postgresMajorVersion: '16'
+    databaseName: seatlock
+    user: seatlock
+    ipAllowList: [] # reachable only from services in this Render account
