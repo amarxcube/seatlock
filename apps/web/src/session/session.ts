@@ -79,12 +79,17 @@ export async function restoreSession(): Promise<void> {
   }
 }
 
-export async function signOut(): Promise<void> {
-  try {
-    await authApi.POST('/auth/logout');
-  } finally {
+/**
+ * Throws if the API didn't confirm it, and stays signed in: the cookie would still work, so showing
+ * "signed out" would be wrong. Uses the refresh lock because a refresh that finished afterwards
+ * would sign the user in again.
+ */
+export function signOut(): Promise<void> {
+  return acrossTabs(async () => {
+    const { response } = await authApi.POST('/auth/logout');
+    if (!response.ok) throw new Error(`Logout failed: ${response.status}`);
     signedOut();
-  }
+  });
 }
 
 /** `fetch` with the access token; on TOKEN_EXPIRED it refreshes once and repeats the request. */

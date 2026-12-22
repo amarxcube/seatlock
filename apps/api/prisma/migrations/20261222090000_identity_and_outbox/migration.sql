@@ -86,6 +86,9 @@ CREATE INDEX "refresh_tokens_user_idx" ON "refresh_tokens"("user_id");
 CREATE INDEX "refresh_tokens_family_idx" ON "refresh_tokens"("family_id");
 
 -- CreateIndex
+CREATE INDEX "refresh_tokens_replaced_by_idx" ON "refresh_tokens"("replaced_by");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "password_reset_tokens_token_hash_key" ON "password_reset_tokens"("token_hash");
 
 -- CreateIndex
@@ -104,6 +107,7 @@ ALTER TABLE "refresh_tokens" ADD CONSTRAINT "refresh_tokens_replaced_by_fkey" FO
 -- AddForeignKey
 ALTER TABLE "password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
--- manual: keep users.updated_at current (function from the baseline migration)
+-- manual: keep users.updated_at current (function from the baseline migration). Only for real
+-- changes: signing in locks the row with an update that changes nothing.
 CREATE TRIGGER "users_set_updated_at" BEFORE UPDATE ON "users"
-FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+FOR EACH ROW WHEN (OLD.* IS DISTINCT FROM NEW.*) EXECUTE FUNCTION set_updated_at();

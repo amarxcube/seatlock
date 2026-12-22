@@ -3,6 +3,7 @@ import { uuidv7 } from 'uuidv7';
 import { AppError } from '../common/app-error.js';
 import { hashToken, newOpaqueToken } from '../common/opaque-token.js';
 import type { Prisma, User } from '../generated/prisma/client.js';
+import { UsersService } from '../users/users.service.js';
 import { ACCESS_TOKEN_SECONDS, AccessTokenService } from './access-token.service.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 
@@ -31,16 +32,21 @@ export class SessionsService {
   constructor(
     private readonly tokens: RefreshTokenRepository,
     private readonly accessTokens: AccessTokenService,
+    private readonly users: UsersService,
   ) {}
 
-  /** Starts a new token family. */
+  /**
+   * Starts a new token family for a user whose password was just checked. If the password was
+   * reset in the meantime, the session must not outlive the reset, so it isn't created.
+   */
   async start(user: User, client: ClientInfo): Promise<Session> {
     const { token, tokenHash } = newOpaqueToken();
-    await this.tokens.create({
-      ...this.lifetime(client),
-      userId: user.id,
-      familyId: uuidv7(),
-      tokenHash,
+    await this.tokens.transaction(async (tx) => {
+      if (!(await this.users.lockIfUnchanged(user, tx))) throw new AppError('INVALID_CREDENTIALS');
+      await this.tokens.create(
+        { ...this.lifetime(client), userId: user.id, familyId: uuidv7(), tokenHash },
+        tx,
+      );
     });
     return this.toSession(user, token);
   }
@@ -92,6 +98,7 @@ export class SessionsService {
     if (current) await this.tokens.revokeFamily(current.familyId);
   }
 
+  /** When called because the password or status changed, change the user first, in the same transaction. */
   endAllForUser(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
     return this.tokens.revokeAllForUser(userId, tx);
   }

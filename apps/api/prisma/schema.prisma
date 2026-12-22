@@ -62,6 +62,7 @@ model RefreshToken {
 
   @@index([userId], map: "refresh_tokens_user_idx")
   @@index([familyId], map: "refresh_tokens_family_idx")
+  @@index([replacedBy], map: "refresh_tokens_replaced_by_idx")
   @@map("refresh_tokens")
 }
 

@@ -231,6 +231,17 @@ describe('auth', () => {
   });
 
   describe('/me', () => {
+    it('counts profile changes, but not sign-ins, as updates', async () => {
+      const user = await register(app);
+      const updatedAt = async () =>
+        (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).updatedAt.getTime();
+      const before = await updatedAt();
+      await postAuth(app, 'login', { email: user.email, password: PASSWORD });
+      expect(await updatedAt()).toBe(before);
+      await prisma.user.update({ where: { id: user.id }, data: { name: 'New Name' } });
+      expect(await updatedAt()).toBeGreaterThan(before);
+    });
+
     it('returns and updates the profile', async () => {
       const user = await register(app);
       const me = await get('/me', user.accessToken);

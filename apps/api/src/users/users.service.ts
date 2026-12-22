@@ -45,6 +45,11 @@ export class UsersService {
     return this.users.update(id, changes);
   }
 
+  /** See the repository. Holding this lock makes a password change wait, and the other way round. */
+  lockIfUnchanged(user: User, tx: Prisma.TransactionClient): Promise<boolean> {
+    return this.users.lockIfUnchanged(user, tx);
+  }
+
   async setPasswordHash(
     id: string,
     passwordHash: string,

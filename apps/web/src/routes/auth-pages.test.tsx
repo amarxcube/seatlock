@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -166,10 +166,14 @@ describe('sign-in pages', () => {
 
   it('offers a new link when the old one is missing or rejected', async () => {
     respond(401, { code: 'RESET_TOKEN_INVALID' });
-    open('/reset-password#token=used');
+    const router = open('/reset-password#token=used');
     await type('New password', 'a better passphrase');
     await press('Change password');
     expect(await screen.findByText('Request a new link')).toBeInTheDocument();
+
+    // A newer link opened in the same tab changes only the hash.
+    await act(() => router.navigate('/reset-password#token=newer'));
+    expect(screen.getByLabelText('New password')).toBeInTheDocument();
   });
 });
 
@@ -205,11 +209,21 @@ describe('route guards', () => {
     expect(router.state.location.search).toBe('?returnTo=%2Fme%2Ftickets');
   });
 
+  it('says so when logging out fails, and stays logged in', async () => {
+    respond(503, { code: 'INTERNAL' });
+    signedIn(session());
+    open('/');
+    await press('Log out');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/still logged in/);
+    expect(useSession.getState().status).toBe('signed-in');
+  });
+
   it.each([
     ['/me/tickets?tab=past#x', '/me/tickets?tab=past#x'],
     [null, '/'],
     ['https://evil.example/x', '/'],
     ['//evil.example', '/'],
+    ['//', '/'],
     ['/\\evil.example', '/'],
     ['/\t/evil.example', '/'],
     ['javascript:alert(1)', '/'],

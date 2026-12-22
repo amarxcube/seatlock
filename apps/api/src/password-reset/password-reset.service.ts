@@ -12,7 +12,6 @@ const RETENTION_MS = 24 * 60 * 60 * 1000;
 
 export interface ResetEmail {
   email: string;
-  name: string;
   token: string;
 }
 
@@ -47,7 +46,7 @@ export class PasswordResetService {
       tokenHash,
       new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
     );
-    return { email: user.email, name: user.name, token };
+    return { email: user.email, token };
   }
 
   /** Sets the new password and signs the user out everywhere. */

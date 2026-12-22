@@ -102,6 +102,7 @@ CREATE TABLE refresh_tokens (
 );
 CREATE INDEX refresh_tokens_user_idx   ON refresh_tokens (user_id);
 CREATE INDEX refresh_tokens_family_idx ON refresh_tokens (family_id);
+CREATE INDEX refresh_tokens_replaced_by_idx ON refresh_tokens (replaced_by); -- the foreign key check when old tokens are deleted
 
 CREATE TABLE password_reset_tokens (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),

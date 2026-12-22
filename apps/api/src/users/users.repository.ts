@@ -20,6 +20,19 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
+  /**
+   * Locks the row until the transaction ends, if the password and status are still the ones in
+   * `user`; false if they aren't. The update changes nothing: it is how Prisma takes a row lock.
+   */
+  async lockIfUnchanged(user: User, tx: Prisma.TransactionClient): Promise<boolean> {
+    const { id, passwordHash, status } = user;
+    const { count } = await tx.user.updateMany({
+      where: { id, passwordHash, status },
+      data: { status },
+    });
+    return count === 1;
+  }
+
   update(
     id: string,
     data: Prisma.UserUpdateInput,

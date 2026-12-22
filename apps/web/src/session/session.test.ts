@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
-import { refreshSession, restoreSession, signedIn, signedOut, useSession } from './session';
+import {
+  refreshSession,
+  restoreSession,
+  signOut,
+  signedIn,
+  signedOut,
+  useSession,
+} from './session';
 
 const user = {
   id: '01940000-0000-7000-8000-000000000001',
@@ -23,7 +30,9 @@ function fakeApi({ refreshStatus = 200 } = {}) {
     const path = new URL(request.url).pathname.replace('/api/v1', '');
     calls.push(`${request.method} ${path}`);
     await new Promise((resolve) => setTimeout(resolve, 5));
+    if (path === '/auth/logout') return new Response(null, { status: 204 });
     if (path === '/auth/refresh') {
+      await new Promise((resolve) => setTimeout(resolve, 10));
       if (refreshStatus !== 200) return json(refreshStatus, { code: 'REFRESH_INVALID' });
       return json(200, session(validToken));
     }
@@ -85,6 +94,15 @@ describe('session', () => {
     vi.stubGlobal('navigator', { locks: { request } });
     await refreshSession();
     expect(request).toHaveBeenCalledExactlyOnceWith('seatlock-refresh', expect.any(Function));
+  });
+
+  it('stays signed out when a refresh was in progress at log out', async () => {
+    fakeApi();
+    let last: Promise<unknown> = Promise.resolve();
+    const request = (_name: string, work: () => Promise<unknown>) => (last = last.then(work, work));
+    vi.stubGlobal('navigator', { locks: { request } });
+    await Promise.all([refreshSession(), signOut()]);
+    expect(useSession.getState().status).toBe('signed-out');
   });
 
   it('restores the session after a page load, or settles on signed out', async () => {

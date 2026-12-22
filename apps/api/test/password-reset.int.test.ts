@@ -3,9 +3,10 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Queue } from 'bullmq';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { CleanupService } from '../src/worker/cleanup.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { PasswordService } from '../src/users/password.service.js';
 import { WorkerModule } from '../src/worker/worker.module.js';
 import { WEB_ORIGIN, startApp, testConfig } from './helpers/app.js';
 import { PASSWORD, newEmail, postAuth, register } from './helpers/auth.js';
@@ -120,6 +121,25 @@ describe('password reset', () => {
     const token = await requestToken(user.email);
     const both = await Promise.all([reset(token), reset(token)]);
     expect(both.map((res) => res.status).sort()).toEqual([204, 401]);
+  });
+
+  it('leaves no session for a login that checked the old password during the reset', async () => {
+    const user = await register(app);
+    const token = await requestToken(user.email);
+    const passwords = app.get(PasswordService);
+    const matches = passwords.matches.bind(passwords);
+    const spy = vi.spyOn(passwords, 'matches').mockImplementationOnce(async (...args) => {
+      const valid = await matches(...args);
+      expect((await reset(token)).status).toBe(204);
+      return valid;
+    });
+    const res = await login(user.email, PASSWORD);
+    expect(spy).toHaveBeenCalledOnce();
+    spy.mockRestore();
+    expect([res.status, res.body.code]).toEqual([401, 'INVALID_CREDENTIALS']);
+    expect(await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } })).toBe(
+      0,
+    );
   });
 
   it('refuses a link after 30 minutes, and one that was made up (criterion 9)', async () => {
