@@ -31,7 +31,7 @@ packages/api-client  typed client generated from openapi.yaml; never edit by han
 - Postgres is the only source of truth for seat state. Never use Redis for locks or seat ownership.
 - Holds use one conditional `UPDATE` inside a transaction; seat rows are locked in `ORDER BY seat_id` order. Isolation stays READ COMMITTED.
 - Expiry is computed (lazy reclaim); never make correctness depend on the sweeper running.
-- Raw SQL (`$queryRaw` / `$executeRaw` tagged templates only, always parameterised) is allowed **only** in the `holds`, `inventory` and `payments` repositories. Everything else uses Prisma.
+- Raw SQL (`$queryRaw` / `$executeRaw` tagged templates only, always parameterised) is allowed **only** in the `holds`, `inventory`, `payments` and `outbox` repositories ([ADR-0017](docs/adr/0017-raw-sql-in-outbox-repository.md)). Everything else uses Prisma.
 - Business invariants that SQL can express go in the database (CHECK, UNIQUE, partial indexes), marked `-- manual:` in migrations.
 - Realtime broadcasts happen **after** commit.
 

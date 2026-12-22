@@ -5,6 +5,8 @@ const valid = {
   DATABASE_URL: 'postgresql://u:p@localhost:5433/db',
   REDIS_URL: 'redis://localhost:6379',
   WEB_ORIGIN: 'http://localhost:5173',
+  JWT_SECRET: 'a-secret-that-is-long-enough-for-tests',
+  SMTP_URL: 'smtp://localhost:1025',
 };
 
 describe('parseConfig (criterion 5)', () => {
@@ -41,5 +43,23 @@ describe('parseConfig (criterion 5)', () => {
     expect(() => parseConfig({ ...valid, DATABASE_URL: 'mysql://u:p@h/db' })).toThrow(
       /DATABASE_URL: must be a postgres:\/\/ URL/,
     );
+  });
+
+  describe('in production', () => {
+    const production = (extra: Record<string, string>) => () =>
+      parseConfig({ ...valid, NODE_ENV: 'production', ...extra });
+
+    it('refuses the JWT secret published in .env.example', () => {
+      expect(production({ JWT_SECRET: 'dev-only-jwt-secret-not-for-production' })).toThrow(
+        /JWT_SECRET: must not be the example value/,
+      );
+    });
+
+    it('refuses to seed test accounts with the documented password', () => {
+      expect(production({ SEED_ON_START: 'true' })).toThrow(/SEED_PASSWORD: is required/);
+      expect(
+        production({ SEED_ON_START: 'true', SEED_PASSWORD: 'chosen by the owner' }),
+      ).not.toThrow();
+    });
   });
 });

@@ -2,18 +2,43 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-export const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().positive().default(3000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'must be a postgres:// URL' }),
-  REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }),
-  // Reduced to the bare origin: browsers send no trailing slash or path, and CORS compares exactly.
-  WEB_ORIGIN: z
-    .url({ protocol: /^https?$/, error: 'must be the web app origin, e.g. http://localhost:5173' })
-    .transform((url) => new URL(url).origin),
-  WORKER_HEARTBEAT_MS: z.coerce.number().int().min(100).default(60_000),
-});
+/** The JWT_SECRET in .env.example; public, so production refuses it. */
+const DEV_JWT_SECRET = 'dev-only-jwt-secret-not-for-production';
+
+export const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(3000),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, error: 'must be a postgres:// URL' }),
+    REDIS_URL: z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' }),
+    // Reduced to the bare origin: browsers send no trailing slash or path, and CORS compares exactly.
+    WEB_ORIGIN: z
+      .url({
+        protocol: /^https?$/,
+        error: 'must be the web app origin, e.g. http://localhost:5173',
+      })
+      .transform((url) => new URL(url).origin),
+    WORKER_HEARTBEAT_MS: z.coerce.number().int().min(100).default(60_000),
+    JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
+    // Proxies between the client and the API. Too low: all clients share one address and one rate
+    // limit. Too high: clients can fake their address.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    SMTP_URL: z.url({ protocol: /^smtps?$/, error: 'must be an smtp:// or smtps:// URL' }),
+    MAIL_FROM: z.string().min(1).default('SeatLock <no-reply@seatlock.dev>'),
+    // Test accounts (seed.ts). Outside production, `pnpm db:seed` needs neither.
+    SEED_ON_START: z.stringbool().default(false),
+    SEED_PASSWORD: z.string().min(10, 'must be at least 10 characters').optional(),
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV !== 'production') return;
+    const reject = (path: string, message: string) =>
+      context.addIssue({ code: 'custom', path: [path], message });
+    if (env.JWT_SECRET === DEV_JWT_SECRET) reject('JWT_SECRET', 'must not be the example value');
+    if (env.SEED_ON_START && !env.SEED_PASSWORD) {
+      reject('SEED_PASSWORD', 'is required when SEED_ON_START is on');
+    }
+  });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
 

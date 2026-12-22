@@ -24,6 +24,7 @@ cp .env.example .env            # then add your Stripe test keys if you have the
 pnpm install
 docker compose up -d            # or: podman compose up -d
 pnpm --filter @seatlock/api db:deploy   # apply database migrations
+pnpm --filter @seatlock/api db:seed     # create test accounts
 pnpm dev                        # API + worker + web, with reload on change
 ```
 
@@ -35,6 +36,8 @@ pnpm dev                        # API + worker + web, with reload on change
 | Mailpit (caught emails)         | http://localhost:8025                                                     |
 | RustFS console (object storage) | http://localhost:9001                                                     |
 | Postgres                        | `localhost:5433` (5433 avoids clashing with a locally installed Postgres) |
+
+The seed creates `admin@seatlock.dev`, `organizer@seatlock.dev` and `customer1@seatlock.dev` to `customer5@seatlock.dev`, all with the password `Password123!`. Staging uses a different password, set in Render.
 
 To forward Stripe webhooks locally once `STRIPE_SECRET_KEY` is in `.env`: `docker compose --profile stripe up -d`.
 
@@ -51,6 +54,7 @@ To forward Stripe webhooks locally once `STRIPE_SECRET_KEY` is in `.env`: `docke
 | `pnpm format`                            | Formats with Prettier                                                                                               |
 | `pnpm --filter @seatlock/api db:migrate` | Creates a new migration from `prisma/schema.prisma` (development)                                                   |
 | `pnpm --filter @seatlock/api db:deploy`  | Applies pending migrations                                                                                          |
+| `pnpm --filter @seatlock/api db:seed`    | Creates or resets the test accounts                                                                                 |
 
 ## Repository layout
 

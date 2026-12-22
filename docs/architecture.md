@@ -175,7 +175,7 @@ Modules communicate through services or in-process domain events (`@nestjs/event
 | Config | `.env` parsed and validated by zod at boot; the process exits if config is invalid |
 | Logging | pino JSON logs; a request ID from `X-Request-Id` (generated if missing) on every log line and error response |
 | Metrics | Prometheus `/metrics`: `holds_created_total`, `hold_conflicts_total`, `holds_expired_total`, `payments_total{status}`, HTTP latency histograms |
-| Rate limiting | `@nestjs/throttler` with Redis storage, falling back to in-memory if Redis is down. Strict limits on `/auth/*` and `POST /holds`. |
+| Rate limiting | A small guard with counters in memory, on `/auth/*` since Phase 1. Phase 7 adds Redis storage, with memory as the fallback, and strict limits on `POST /holds`. |
 | Idempotency | `Idempotency-Key` header on checkout; Stripe event ID dedup on webhooks |
 | Time | All timestamps `timestamptz` in UTC; venues store an IANA time zone; the frontend formats ([ADR-0012](adr/0012-money-and-time-conventions.md)) |
 | Money | Integer cents everywhere; single currency (USD) |
@@ -330,7 +330,7 @@ service commits change ──▶ RealtimeService.broadcast(eventId, changes)
 ## 9. Security
 
 - Passwords hashed with argon2id; login and reset endpoints rate-limited; generic error messages (no user enumeration).
-- Access tokens last 15 min. Refresh tokens are rotated on every use and stored hashed; reusing an old one revokes the whole token family.
+- Access tokens last 15 min. Refresh tokens are rotated on every use and stored hashed; reusing an old one more than 10 seconds later revokes the whole token family ([ADR-0018](adr/0018-refresh-token-reuse-grace-period.md)).
 - Refresh cookie: `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`.
 - Authorization is checked in services, not only in guards: an organizer may only touch resources where `organizer_id = currentUser.id`.
 - The Stripe webhook verifies the signature against the raw body; the endpoint is excluded from JWT auth and from the JSON body parser.

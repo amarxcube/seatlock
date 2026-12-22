@@ -1,6 +1,6 @@
 # ADR-0008: JWT access tokens with rotating refresh tokens
 
-- **Status:** Accepted
+- **Status:** Accepted (a just-replaced refresh token works for 10 more seconds, [ADR-0018](0018-refresh-token-reuse-grace-period.md))
 - **Date:** 2026-10-26
 
 ## Context

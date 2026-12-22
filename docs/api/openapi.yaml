@@ -127,9 +127,10 @@ paths:
               type: object
               required: [email]
               properties:
-                email: { type: string, format: email }
+                email: { type: string, format: email, maxLength: 254 }
       responses:
         '202': { description: Accepted }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
   /auth/reset-password:
@@ -148,12 +149,13 @@ paths:
               type: object
               required: [token, password]
               properties:
-                token: { type: string }
+                token: { type: string, minLength: 1, maxLength: 200 }
                 password: { $ref: '#/components/schemas/Password' }
       responses:
         '204': { description: Password changed }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ───────────────────────────── Me ─────────────────────────────
   /me:
@@ -1123,7 +1125,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/ValidationProblem' }
     Unauthenticated:
-      description: '`UNAUTHENTICATED`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` or `REFRESH_INVALID`'
+      description: '`UNAUTHENTICATED`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_INVALID` or `RESET_TOKEN_INVALID`'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1240,8 +1242,8 @@ components:
       type: object
       required: [email, password]
       properties:
-        email: { type: string, format: email }
-        password: { type: string }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1 }
     AuthResponse:
       type: object
       required: [accessToken, expiresIn, user]

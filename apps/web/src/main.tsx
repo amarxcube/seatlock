@@ -4,10 +4,13 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import './index.css';
 import { router } from './router';
+import { restoreSession } from './session/session';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 10_000, retry: 1 } },
 });
+
+void restoreSession();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

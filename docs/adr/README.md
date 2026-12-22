@@ -21,3 +21,6 @@ Copy [0000-template.md](0000-template.md) to start a new one. Number sequentiall
 | [0013](0013-hosting-on-render.md) | Host staging and production on Render, defined as a Blueprint | Accepted (staging setup superseded by 0015) |
 | [0014](0014-contract-enforcement-by-response-validation.md) | Enforce the API contract by validating real responses | Accepted |
 | [0015](0015-free-tier-staging.md) | Run staging on Render's free plan, with the API and worker in one service | Accepted |
+| [0016](0016-same-origin-api-on-staging.md) | Serve the staging API through the web app's own address | Accepted |
+| [0017](0017-raw-sql-in-outbox-repository.md) | Allow raw SQL in the outbox repository | Accepted |
+| [0018](0018-refresh-token-reuse-grace-period.md) | Accept a just-replaced refresh token for 10 seconds | Accepted |

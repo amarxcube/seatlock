@@ -63,6 +63,7 @@ Clients branch on **`code`**, never on `title` or `detail` (those may be reworde
 | 401 | `TOKEN_EXPIRED` | Access token expired; refresh and retry |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password (deliberately vague) |
 | 401 | `REFRESH_INVALID` | Refresh token missing, expired, revoked or reused |
+| 401 | `RESET_TOKEN_INVALID` | Password-reset link is wrong, expired or already used |
 | 403 | `FORBIDDEN` | Authenticated, but the role isn't allowed |
 | 403 | `ACCOUNT_DISABLED` | The user has been disabled by an admin |
 | 404 | `NOT_FOUND` | The resource doesn't exist, or isn't visible to the caller |
@@ -121,7 +122,8 @@ Limits are per IP for anonymous requests and per user for authenticated ones. Re
 
 | Endpoint group | Limit |
 |---|---|
-| `POST /auth/login`, `/auth/register`, `/auth/forgot-password` | 5 / minute / IP, and 20 / hour / email |
+| `POST /auth/login`, `/auth/register`, `/auth/forgot-password` | 5 / minute / IP for each endpoint, and 20 / hour / email |
+| `POST /auth/reset-password` | 5 / minute / IP |
 | `POST /events/{id}/holds` | 10 / minute / user |
 | `POST /holds/{id}/checkout` | 10 / minute / user |
 | Other authenticated endpoints | 300 / minute / user |

@@ -1,5 +1,5 @@
 import { ApiStatus } from '../components/api-status';
-import { API_URL } from '../lib/api';
+import { API_URL } from '../lib/api-url';
 
 /** Placeholder home page for Phase 0; the event listing (S1) replaces it in Phase 2. */
 export function Component() {
