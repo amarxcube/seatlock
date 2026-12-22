@@ -39,6 +39,22 @@ describe('parseConfig (criterion 5)', () => {
     expect(attempt).toThrow(/PORT/);
   });
 
+  it('reads the trusted proxies as a list, and trusts none by default', () => {
+    const list = (value: string) =>
+      parseConfig({ ...valid, TRUSTED_PROXIES: value }).TRUSTED_PROXIES;
+    expect(parseConfig(valid).TRUSTED_PROXIES).toEqual([]);
+    expect(list('')).toEqual([]);
+    expect(list('uniquelocal, 104.16.0.0/13,2a06:98c0::/29, 192.0.2.1')).toEqual([
+      'uniquelocal',
+      '104.16.0.0/13',
+      '2a06:98c0::/29',
+      '192.0.2.1',
+    ]);
+    for (const bad of ['1', 'true', '10.0.0.0/33', '0.0.0.0/0', '10.0.0.0/8/8', 'cloudflare']) {
+      expect(() => list(bad)).toThrow(/TRUSTED_PROXIES: must list/);
+    }
+  });
+
   it('rejects a non-postgres database URL', () => {
     expect(() => parseConfig({ ...valid, DATABASE_URL: 'mysql://u:p@h/db' })).toThrow(
       /DATABASE_URL: must be a postgres:\/\/ URL/,

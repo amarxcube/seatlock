@@ -24,7 +24,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     SMTP_URL: inject('smtpUrl'),
     WEB_ORIGIN,
     JWT_SECRET: 'integration-test-secret-integration-test',
-    TRUST_PROXY_HOPS: '1',
+    TRUSTED_PROXIES: 'loopback',
     ...overrides,
   });
 }

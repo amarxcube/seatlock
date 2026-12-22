@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { Controller, Get } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { Roles } from '../src/auth/auth.decorators.js';
 import { newOpaqueToken } from '../src/common/opaque-token.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -405,5 +407,36 @@ describe('auth', () => {
       expect(statuses.slice(0, 20).every((status) => status === 401)).toBe(true);
       expect(statuses[20]).toBe(429);
     });
+  });
+});
+
+describe('client address on staging', () => {
+  let app: NestExpressApplication;
+  beforeAll(async () => {
+    const blueprint = parse(
+      readFileSync(new URL('../../../render.yaml', import.meta.url), 'utf8'),
+    ) as { services: { envVars?: { key: string; value?: string }[] }[] };
+    const setting = blueprint.services
+      .flatMap((service) => service.envVars ?? [])
+      .find(({ key }) => key === 'TRUSTED_PROXIES');
+    app = await startApp({ TRUSTED_PROXIES: `loopback, ${setting?.value}` });
+  });
+  afterAll(() => app.close());
+
+  /** How many attempts the limiter says are left for the client it recognised. */
+  const remaining = async (forwardedFor: string) => {
+    const body = { token: 'made-up', password: PASSWORD };
+    const res = await postAuth(app, 'reset-password', body, { ip: forwardedFor });
+    return Number(res.headers['ratelimit-remaining']);
+  };
+
+  it('is the same directly and through the web app, and cannot be faked', async () => {
+    const direct = '104.22.17.40, 10.21.157.68';
+    const throughWeb = '2a06:98c0:3600::103, 172.68.1.1, 10.21.157.68';
+    expect(await remaining(`192.0.2.10, ${direct}`)).toBe(4);
+    expect(await remaining(`192.0.2.10, ${throughWeb}`)).toBe(3);
+    expect(await remaining(`198.51.100.1, 192.0.2.10, ${direct}`)).toBe(2);
+    expect(await remaining(`198.51.100.2, 192.0.2.10, ${throughWeb}`)).toBe(1);
+    expect(await remaining(`192.0.2.11, ${direct}`)).toBe(4);
   });
 });
