@@ -21,7 +21,7 @@ This plan splits the build into phases. Each phase starts with a plan you approv
 |---|---|---|---|---|---|---|
 | P | Prerequisites | — | Done | — | 2026-10-26 | — |
 | 0 | Foundation and walking skeleton | M0 | Done | 2026-10-26 | 2026-12-22 | `phase-0` |
-| 1 | Auth and users | M1 | In progress | 2026-12-22 | | `phase-1` |
+| 1 | Auth and users | M1 | In review | 2026-12-22 | | `phase-1` |
 | 2 | Venues, events, inventory | M2 (API), M3 | Not started | | | `phase-2` |
 | 3a | Holds: backend and concurrency | M4 | Not started | | | `phase-3a` |
 | 3b | Holds: seat selection UI | M4 | Not started | | | `phase-3b` |
@@ -46,13 +46,13 @@ Every phase follows the same four steps.
    - Contract tests: real responses validated against [openapi.yaml](api/openapi.yaml), no undocumented routes ([ADR-0014](adr/0014-contract-enforcement-by-response-validation.md))
    - Coverage thresholds; E2E tests where the phase has a user flow
    - `/code-review` on the diff; also `/security-review` for phases 1, 5 and 7
-4. **Review and sign-off.** A phase report is written from the [phase report template](#appendix-b-phase-report-template). You run the demo script locally or on staging and review the PR. Status: `In review`, then `Done` or `Changes requested`. On approval the PR merges to `main` and gets the phase tag.
+4. **Merge, review and sign-off.** A phase report is written from the [phase report template](#appendix-b-phase-report-template). Once the checks are green, you merge the PR, and Render deploys `main` to staging. You then run the demo script there. Status: `In review`, then `Done` or `Changes requested`; changes go in small follow-up PRs. After sign-off, `main` gets the phase tag. This holds while staging is the only environment; Phase 7 gives production its own release step.
 
 **Definition of done (every phase)**
 
 - [ ] All acceptance criteria for the phase are ticked
 - [ ] CI is green on the PR
-- [ ] Staging is deployed from the branch or `main`, and `/health/ready` passes
+- [ ] Staging is deployed from `main`, and `/health/ready` passes
 - [ ] Docs, ADRs and `openapi.yaml` match what was built; any deviations are listed in the report
 - [ ] `.env.example` and the README are updated for anything new
 - [ ] Phase report written; demo script runs cleanly from a fresh `docker compose up` and seed
@@ -301,6 +301,7 @@ Record changes to scope, order or acceptance criteria made after this plan was a
 | 2026-12-22 | 1 | Added to scope: `GET`/`PATCH /me`, rate limits on login, register and forgot-password (from Phase 7), and daily cleanup of tokens and outbox rows | Phase 1 plan, D2 | Amarnath Vadla |
 | 2026-12-22 | 1 | On staging, the web app reaches the API through its own address, email goes to a test inbox, and test users are seeded at startup | Phase 1 plan, D1, D3 and D5 | Amarnath Vadla |
 | 2026-12-22 | 1 | A just-replaced refresh token is accepted for 10 more seconds. Criterion 2 of the Phase 1 plan becomes: simultaneous refreshes with one token leave only one working token | Quick reloads logged users out; ADR-0018 | Amarnath Vadla |
+| 2026-12-22 | All | Each phase merges to `main` once its checks are green; the staging demo, sign-off and tag come after. Render always deploys `main` | Owner's choice: simpler than switching Render's branch every phase, and nothing but staging uses `main` yet | Amarnath Vadla |
 
 ---
 

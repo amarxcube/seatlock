@@ -1,9 +1,18 @@
 import { existsSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 /** The JWT_SECRET in .env.example; public, so production refuses it. */
 const DEV_JWT_SECRET = 'dev-only-jwt-secret-not-for-production';
+
+function isProxyRange(entry: string): boolean {
+  if (['loopback', 'linklocal', 'uniquelocal'].includes(entry)) return true;
+  const [address = '', prefix, ...rest] = entry.split('/');
+  const bits = { 0: 0, 4: 32, 6: 128 }[isIP(address)] ?? 0;
+  if (!bits || rest.length > 0) return false;
+  return prefix === undefined || (/^[1-9]\d*$/.test(prefix) && Number(prefix) <= bits);
+}
 
 export const EnvSchema = z
   .object({
@@ -21,9 +30,17 @@ export const EnvSchema = z
       .transform((url) => new URL(url).origin),
     WORKER_HEARTBEAT_MS: z.coerce.number().int().min(100).default(60_000),
     JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
-    // Proxies between the client and the API. Too low: all clients share one address and one rate
-    // limit. Too high: clients can fake their address.
-    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    // Proxies in front of the API, comma-separated: addresses, ranges, or Express's names for
+    // private ranges. The client is the last address in X-Forwarded-For that isn't one of them.
+    // One missing: clients behind it share an address and a rate limit. One too many: whoever
+    // controls it can fake their address.
+    TRUSTED_PROXIES: z
+      .string()
+      .default('')
+      .transform((list) => list.split(',').flatMap((entry) => entry.trim() || []))
+      .refine((list) => list.every(isProxyRange), {
+        error: 'must list addresses, ranges like 10.0.0.0/8, or loopback, linklocal, uniquelocal',
+      }),
     SMTP_URL: z.url({ protocol: /^smtps?$/, error: 'must be an smtp:// or smtps:// URL' }),
     MAIL_FROM: z.string().min(1).default('SeatLock <no-reply@seatlock.dev>'),
     // Test accounts (seed.ts). Outside production, `pnpm db:seed` needs neither.

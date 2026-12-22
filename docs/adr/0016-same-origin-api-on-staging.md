@@ -1,6 +1,6 @@
 # ADR-0016: Serve the staging API through the web app's own address
 
-- **Status:** Accepted
+- **Status:** Accepted (`TRUST_PROXY_HOPS` became the list `TRUSTED_PROXIES`, because the two routes to the API pass different numbers of proxies)
 - **Date:** 2026-12-22
 
 ## Context

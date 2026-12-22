@@ -25,7 +25,7 @@ export function configureApp(
   config: AppConfig,
 ): NestExpressApplication {
   app.useLogger(app.get(Logger));
-  app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.set('trust proxy', config.TRUSTED_PROXIES);
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({

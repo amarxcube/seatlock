@@ -1,8 +1,8 @@
 # Phase 1 report — Auth and users
 
-- **PR:** not opened yet, branch `phase/1-auth`
+- **PR:** [#6](https://github.com/amarxcube/seatlock/pull/6), merged 2026-12-22
 - **Plan:** [phase-1-plan.md](phase-1-plan.md)
-- **Staging:** not deployed yet (see [Before staging](#before-staging))
+- **Staging:** [web](https://seatlock-web-cxw2.onrender.com) · [API docs](https://seatlock-web-cxw2.onrender.com/api/docs)
 - **Date:** 2026-12-22
 
 ## What was built
@@ -28,19 +28,19 @@
 | 9 | Reset link works once, expires, ends all sessions | Pass | `password-reset.int.test.ts` |
 | 10 | Sixth login in a minute gets `429` | Pass | `auth.int.test.ts` |
 | 11 | No secrets in logs, outbox or jobs | Pass | `password-reset.int.test.ts` |
-| 12 | The flow works on staging | **Open** | Passed in Chrome against the production image on a local machine; staging still to do |
+| 12 | The flow works on staging | **Partly** | In Chrome on staging: register, reload, two quick reloads, three tabs, log out, log in and request a reset all pass; logging in takes about 1.1 s. Still to check: the reset email in Mailtrap, and setting a new password from it |
 | 13 | Review findings resolved or accepted | **Open** | Security review: done. Code review: one point open, below |
 
 ## Test summary
 
 | Suite | Tests |
 |---|---|
-| Unit: API | 29 |
+| Unit: API | 30 |
 | Unit and component: web | 40 |
 | Unit: shared | 9 |
-| Integration and contract (real Postgres, Redis and Mailpit) | 68 |
+| Integration and contract (real Postgres, Redis and Mailpit) | 69 |
 
-All pass locally. CI hasn't run on this branch yet.
+All pass locally. CI passed on PR #6, before the rate-limit follow-up.
 
 ## Code review
 
@@ -62,7 +62,7 @@ The login, reload, log out, `returnTo` and reset-link fixes have tests that fail
 
 One is open:
 
-- **Rate limits on staging may treat all visitors as one.** The right `TRUST_PROXY_HOPS` can only be measured on staging. It starts at 1, the safe side: limits may be too strict, but nobody can fake an address.
+- **Visitors to staging share rate limits.** Confirmed on staging: the API counted by the address of Render's proxies, so one person could use up the login limit for others. Faked addresses had no effect. The setting is now a list of trusted proxies instead of a count, because the two routes to the API pass different numbers of them. The tests assume how Render lists the addresses, so this still has to be confirmed on staging.
 
 ## Security review
 
@@ -85,17 +85,6 @@ While fixing it, we found that using two different reset links for one user at t
 | Raw SQL in the outbox repository | The relay needs `FOR UPDATE SKIP LOCKED` | ADR-0017 |
 | A just-replaced refresh token works for 10 more seconds | Quick reloads logged users out | ADR-0018 |
 | Rate limits in memory, with our own small limiter instead of `@nestjs/throttler` | One instance on staging; Redis storage comes in Phase 7 | Architecture §5 |
-
-## Before staging
-
-The new version won't start without these two values, and Render doesn't ask for them on an existing service. Until they are set, the current version keeps running.
-
-1. Create a free [Mailtrap](https://mailtrap.io) account and open its sandbox inbox.
-2. In Render, open `seatlock-api` → Environment and add:
-   - `SMTP_URL`: `smtp://USERNAME:PASSWORD@HOST:PORT`, from the inbox's SMTP settings. Don't use port 25, 465 or 587; Render's free plan blocks them.
-   - `SEED_PASSWORD`: a password you choose for the test accounts, at least 10 characters.
-
-After the deploy: measure the proxy count and login time, then run the demo.
 
 ## Known issues and follow-ups
 
