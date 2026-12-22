@@ -175,7 +175,7 @@ Modules communicate through services or in-process domain events (`@nestjs/event
 | Config | `.env` parsed and validated by zod at boot; the process exits if config is invalid |
 | Logging | pino JSON logs; a request ID from `X-Request-Id` (generated if missing) on every log line and error response |
 | Metrics | Prometheus `/metrics`: `holds_created_total`, `hold_conflicts_total`, `holds_expired_total`, `payments_total{status}`, HTTP latency histograms |
-| Rate limiting | `@nestjs/throttler` with Redis storage, falling back to in-memory if Redis is down. Strict limits on `/auth/*` and `POST /holds`. |
+| Rate limiting | A small guard with counters in memory, on `/auth/*` since Phase 1. Phase 7 adds Redis storage, with memory as the fallback, and strict limits on `POST /holds`. |
 | Idempotency | `Idempotency-Key` header on checkout; Stripe event ID dedup on webhooks |
 | Time | All timestamps `timestamptz` in UTC; venues store an IANA time zone; the frontend formats ([ADR-0012](adr/0012-money-and-time-conventions.md)) |
 | Money | Integer cents everywhere; single currency (USD) |

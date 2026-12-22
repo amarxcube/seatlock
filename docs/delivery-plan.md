@@ -21,7 +21,7 @@ This plan splits the build into phases. Each phase starts with a plan you approv
 |---|---|---|---|---|---|---|
 | P | Prerequisites | — | Done | — | 2026-10-26 | — |
 | 0 | Foundation and walking skeleton | M0 | Done | 2026-10-26 | 2026-12-22 | `phase-0` |
-| 1 | Auth and users | M1 | Plan approved | 2026-12-22 | | `phase-1` |
+| 1 | Auth and users | M1 | In progress | 2026-12-22 | | `phase-1` |
 | 2 | Venues, events, inventory | M2 (API), M3 | Not started | | | `phase-2` |
 | 3a | Holds: backend and concurrency | M4 | Not started | | | `phase-3a` |
 | 3b | Holds: seat selection UI | M4 | Not started | | | `phase-3b` |
@@ -102,22 +102,22 @@ Every phase follows the same four steps.
 PRD §7.1 · [ADR-0008](adr/0008-auth-jwt-rotating-refresh-tokens.md)
 
 **Scope**
-- [ ] Migration: `users`, `refresh_tokens`, `password_reset_tokens`, `audit_log` (as in [database.md §4.1](database.md#41-identity))
-- [ ] Register, login, refresh, logout, forgot-password and reset-password endpoints
-- [ ] argon2id with the settings in ADR-0008
-- [ ] Refresh-token rotation with family reuse detection; httpOnly cookie scoped to `/api/v1/auth`
-- [ ] `JwtAuthGuard`, `RolesGuard`, `@Roles()`; `users.status` checked on refresh
-- [ ] Password-reset email via an outbox row → BullMQ → Mailpit (first use of the [ADR-0007](adr/0007-background-jobs-bullmq-outbox.md) outbox relay)
-- [ ] Web: login, register, forgot-password and reset-password pages; in-memory access token; silent refresh with a single-flight lock; role-aware route guards
-- [ ] Seed: admin, organizer and customer users
+- [x] Migration: `users`, `refresh_tokens`, `password_reset_tokens`, `audit_log` (as in [database.md §4.1](database.md#41-identity))
+- [x] Register, login, refresh, logout, forgot-password and reset-password endpoints
+- [x] argon2id with the settings in ADR-0008
+- [x] Refresh-token rotation with family reuse detection; httpOnly cookie scoped to `/api/v1/auth`
+- [x] `JwtAuthGuard`, `RolesGuard`, `@Roles()`; `users.status` checked on refresh
+- [x] Password-reset email via an outbox row → BullMQ → Mailpit (first use of the [ADR-0007](adr/0007-background-jobs-bullmq-outbox.md) outbox relay)
+- [x] Web: login, register, forgot-password and reset-password pages; in-memory access token; silent refresh with a single-flight lock; role-aware route guards
+- [x] Seed: admin, organizer and customer users
 
 **Acceptance criteria**
-- [ ] Reusing a rotated refresh token revokes the whole family (integration test)
-- [ ] Login and forgot-password give the same response for unknown and known emails (no user enumeration)
-- [ ] A disabled user can't refresh
-- [ ] Each role reaches only its own endpoints (guard test matrix)
-- [ ] Parallel requests with an expired access token trigger exactly one refresh (web unit test)
-- [ ] A reset email arrives in Mailpit and is sent from the worker, not the request path
+- [x] Reusing a rotated refresh token revokes the whole family (integration test)
+- [x] Login and forgot-password give the same response for unknown and known emails (no user enumeration)
+- [x] A disabled user can't refresh
+- [x] Each role reaches only its own endpoints (guard test matrix)
+- [x] Parallel requests with an expired access token trigger exactly one refresh (web unit test)
+- [x] A reset email arrives in Mailpit and is sent from the worker, not the request path
 - [ ] `/security-review` findings resolved or accepted
 
 ### Phase 2 — Venues, events, inventory (API first)
@@ -276,7 +276,7 @@ Record each phase's approved plan and final report here, or link to them. Use th
 | Phase | Plan | Report | Notes |
 |---|---|---|---|
 | 0 | [phase-0-plan.md](phases/phase-0-plan.md) | [phase-0-report.md](phases/phase-0-report.md) | Signed off 2026-12-22 |
-| 1 | [phase-1-plan.md](phases/phase-1-plan.md) | | Plan approved 2026-12-22 |
+| 1 | [phase-1-plan.md](phases/phase-1-plan.md) | [phase-1-report.md](phases/phase-1-report.md) | Plan approved 2026-12-22 |
 | 2 | | | |
 | 3a | | | |
 | 3b | | | |
