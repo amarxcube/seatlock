@@ -224,7 +224,7 @@ PRD §7.5, §7.6, §7.8, stories C6, C7 · [ADR-0007](adr/0007-background-jobs-b
 - [ ] **Redis down during fulfilment:** outbox rows wait and are relayed after Redis returns; no job is lost
 - [ ] A forged or tampered QR code fails verification
 - [ ] Every S3 and S4 unhappy path in the wireframes is implemented
-- [x] `/security-review` findings resolved or accepted
+- [ ] `/security-review` findings resolved or accepted
 
 ### Phase 6 — Organizer and admin
 
